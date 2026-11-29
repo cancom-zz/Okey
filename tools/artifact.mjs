@@ -19,6 +19,9 @@ html = [
   '<title>Okey</title>',
   ...keep,
   '<script>window.OKEY_PLAYTEST = true;</script>',
+  // PLAYTEST ONLY: the claude.ai viewer already pads the page by the safe areas, so in-flow safe-area padding would
+  // count twice (an empty band above the top bar on iPhone). The deployed site keeps env(safe-area-inset-*).
+  '<style>:root{--sat:0px;--sab:0px;--sal:0px;--sar:0px}</style>',
   // the viewer adds body; carry the body's attributes over from a script
   `<script>document.body.setAttribute('data-felt','green');document.body.setAttribute('data-screen','home');</script>`,
   body[2].trim(),

@@ -54,14 +54,25 @@ function show() {
     <div class="gact"><button class="gskip" id="gSkip">${esc(t('guide.skip'))}</button><button class="gnext" id="gNext">${esc(t(last ? 'guide.done' : 'guide.next'))}</button></div>`;
   document.getElementById('gSkip').onclick = () => closeGuide(true);
   document.getElementById('gNext').onclick = () => { sfx('tick'); if (last) closeGuide(true); else { current.step++; show(); } };
-  // place it above the target (below when there is no room), arrow pointing at it
-  const W = innerWidth, H = innerHeight, w = el.offsetWidth, h = el.offsetHeight;
+  // place it above the target, else below, else beside it; never over the top bar or the target, always on screen
+  const W = innerWidth, H = innerHeight, w = el.offsetWidth, h = el.offsetHeight, M = 8, G = 14;
+  const bar = document.querySelector('.top'), minTop = Math.max(M, bar ? bar.getBoundingClientRect().bottom + 6 : 50), maxTop = H - h - M;
   const r = target ? target.getBoundingClientRect() : { left: W / 2, right: W / 2, top: H / 2, bottom: H / 2, width: 0, height: 0 };
-  const cx = r.left + r.width / 2, left = Math.max(8, Math.min(W - w - 8, cx - w / 2));
-  const above = r.top - h - 14 >= 50;
-  el.classList.toggle('below', !above);
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let left = Math.max(M, Math.min(W - w - M, cx - w / 2)), top, mode;
+  if (r.top - h - G >= minTop) { mode = 'above'; top = r.top - h - G; }
+  else if (r.bottom + G <= maxTop) { mode = 'below'; top = r.bottom + G; }
+  else if (r.left - w - G >= M || r.right + G + w <= W - M) {
+    mode = 'side'; left = r.left - w - G >= M ? r.left - w - G : r.right + G;
+    top = Math.max(minTop, Math.min(maxTop, cy - h / 2));
+  } else {   // no clean spot: the side of the target with more room, clamped (it may touch the target, never the bar)
+    mode = r.top - minTop > H - r.bottom ? 'above' : 'below';
+    top = mode === 'above' ? minTop : maxTop;
+  }
+  top = Math.max(minTop, Math.min(maxTop, top));
+  el.classList.toggle('below', mode === 'below'); el.classList.toggle('side', mode === 'side');
   el.style.left = left + 'px';
-  el.style.top = (above ? r.top - h - 14 : Math.min(H - h - 8, r.bottom + 14)) + 'px';
+  el.style.top = top + 'px';
   el.style.setProperty('--ax', Math.max(14, Math.min(w - 14, cx - left)) + 'px');
   if (target) { target.classList.add('guided'); setTimeout(() => target.classList.remove('guided'), 1600); }
   void $;

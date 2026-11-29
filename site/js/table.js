@@ -129,12 +129,16 @@ export class TableScreen {
     let tw;
     // the rack's shape: 101 on a portrait phone gets three tiers of 11 so its 22 tiles stay ≥ 28 px
     const tall101 = this.is101 && !land;
+    // tall phones (390×844 and the like, or 390×750 with browser bars): the height goes into bigger tiles, one more tier
+    const tallPh = !land && H / W >= 1.75;
     this.felt.classList.toggle('tall101', tall101);
-    this.rack.setCols(this.is101 ? (tall101 ? 11 : 15) : 13, tall101 ? 3 : 2);
+    this.felt.classList.toggle('tallph', tallPh);
+    if (this.is101) this.rack.setCols(tall101 ? (tallPh ? 9 : 11) : 15, tall101 ? (tallPh ? 4 : 3) : 2);
+    else this.rack.setCols(tallPh ? 10 : 13, tallPh ? 3 : 2);
     const cols = this.rack.cols, tiers = this.rack.tiers;
     if (!land) {
       const byW = (W - 8 - 14 - 12) / cols;
-      const byH = tiers === 3 ? (H * 0.37) / 5.75 : (H * 0.31 - 16) / 3.3;
+      const byH = tiers === 4 ? (H * 0.40) / 7.7 : tiers === 3 ? (H * (this.is101 ? 0.37 : 0.33)) / 5.75 : (H * 0.31 - 16) / 3.3;
       tw = Math.floor(Math.min(byW, byH, 52));
     } else {
       const byW = (W * (wide ? 0.54 : 0.56)) / cols;
@@ -145,7 +149,7 @@ export class TableScreen {
     const gap = tw >= 34 ? 2 : 1;
     this.rack.setSize(tw, gap);
     // centre and discard tiles: as big as the felt between the opponents and the rack allows
-    let dw = land ? Math.min(tw * (wide ? 1.12 : 1.0), wide ? 62 : 42, H / 9) : Math.min((H - 300) / 5.2, 54, (W - 200) / 2.6);
+    let dw = land ? Math.min(tw * (wide ? 1.12 : 1.0), wide ? 62 : 42, H / 9) : Math.min((H - 300) / 5.2, 54, (W - 200) / 3.9);
     if (this.is101) dw = Math.min(dw, wide ? 46 : land ? 34 : 28);   // the middle also holds the melds (laptops have room)
     dw = Math.round(Math.max(24, dw));
     this.mwMax = Math.round(Math.max(12, Math.min(wide ? 30 : 22, tw * 0.8)));

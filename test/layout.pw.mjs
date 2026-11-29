@@ -9,7 +9,8 @@ import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), 'shots');
-const SIZES = [[390, 600], [375, 548], [844, 390], [1280, 800], [1440, 900]];
+// phones with browser bars, landscape, laptops, then tall phones (full-height iPhones and the same minus browser bars)
+const SIZES = [[390, 600], [375, 548], [844, 390], [1280, 800], [1440, 900], [390, 844], [393, 852], [430, 932], [390, 750], [430, 830]];
 const PORT = 8000 + Math.floor(Math.random() * 900);
 const BASE = `http://localhost:${PORT}`;
 const PROFILE = { name: 'Can', avatar: '🦊', id: 'pw-device-00000001', secret: 'pw-secret-00000001', tip: { play: 0, at: 0, next: 0, went: 0, done: true } };
@@ -160,6 +161,19 @@ async function checkSeats(p, label) {
   if (bad.length) bad.slice(0, 4).forEach(m => fail(`${label}: ${m}`)); else ok(`${label}: opponents clear of the pile, discards and rack`);
 }
 
+// The screen uses its full height: the top bar at the top, and (on a table) the rack near the bottom; nothing sits
+// centred with a big empty band above or below it.
+async function checkFill(p, label, rack) {
+  const r = await p.evaluate(() => {
+    const top = document.querySelector('.top'), rk = document.querySelector('#rack');
+    return { top: top ? top.getBoundingClientRect().top : 0, rack: rk ? rk.getBoundingClientRect().bottom : null, H: innerHeight };
+  });
+  const bad = [];
+  if (r.top > 60) bad.push(`the top bar starts ${Math.round(r.top)}px down`);
+  if (rack && r.rack != null && r.H - r.rack > 120) bad.push(`the rack ends ${Math.round(r.H - r.rack)}px above the bottom`);
+  if (bad.length) bad.forEach(m => fail(`${label}: ${m}`)); else ok(`${label}: uses the full height`);
+}
+
 // 101: the meld board is a clear panel: no discard, pile, indicator, okey marker, strip or status text on it
 async function checkBoard(p, label) {
   const bad = await p.evaluate(() => {
@@ -188,6 +202,7 @@ if (only !== 'e2e' && only !== 'offline') for (const [w, h] of SIZES) {
   await p.waitForSelector('#hSolo');
   await p.screenshot({ path: join(SHOTS, `home-${tag}.png`) });
   await checkFit(p, 'home', ['#hSolo', '#hCreate', '#hCode', '.logo', '.hfoot', '.top .ibtn']);
+  await checkFill(p, 'home', false);
   await p.context().close();
 
   // practice table a few turns in (the real LocalTable and bots)
@@ -199,6 +214,7 @@ if (only !== 'e2e' && only !== 'offline') for (const [w, h] of SIZES) {
   await p.screenshot({ path: join(SHOTS, `table-${tag}.png`) });
   await checkFit(p, 'table', TABLE_SEL);
   await checkSeats(p, 'table');
+  await checkFill(p, 'table', true);
   const tw = await p.evaluate(() => document.querySelector('.rack .rt').getBoundingClientRect().width);
   if (tw < 24) fail(`table: rack tiles only ${tw.toFixed(1)}px wide`); else ok(`table: rack tiles ${tw.toFixed(1)}px wide`);
   await p.click('#bEmote');
@@ -217,6 +233,7 @@ if (only !== 'e2e' && only !== 'offline') for (const [w, h] of SIZES) {
   await p.waitForTimeout(3000);   // friends sit down
   await p.screenshot({ path: join(SHOTS, `lobby-${tag}.png`) });
   await checkFit(p, 'lobby', ['.lseat', '.lctl button', '.lplacard']);
+  await checkFill(p, 'lobby', false);
   await p.context().close();
 
   // a round story: a bot finishes straight away (mock scenario), with the real animations
@@ -239,6 +256,7 @@ if (only !== 'e2e' && only !== 'offline') for (const [w, h] of SIZES) {
   await checkFit(p, '101 table', TABLE_SEL);
   await checkSeats(p, '101 table');
   await checkBoard(p, '101 table');
+  await checkFill(p, '101 table', true);
   if (h > w) {   // portrait phones: meld tiles stay readable
     const mw = await p.evaluate(() => { const m = document.querySelector('#melds .tile'); return m ? m.getBoundingClientRect().width : 99; });
     if (mw < 17.5) fail(`101: meld tiles only ${mw.toFixed(1)}px wide`); else ok(`101: meld tiles ${mw < 99 ? mw.toFixed(1) + 'px' : '(none yet)'}`);
