@@ -27,6 +27,36 @@ changing any interface, and update it in the same commit as the code.
   more minutes, 2 days apart, back-from-Ko-fi "did you tip?" once, never again once tipped). Tips never
   affect the game.
 
+## Owner decisions since (Nov 24–29, 2026)
+- **Rack sort ("Seri diz", also the dealt order)** (`arrangeRack` in rules.js): sets first (runs and groups;
+  three or four 7s are a group), then chains of related tiles so a new tile's place is obvious, then singles.
+  Can's own style: B13 R13 R1 K1 as one chain; R6 _ R8 keeps a slot for the missing tile, but only in a
+  one-colour chain; a mixed chain stays tight (B11 R11 R13 Y13). Twins side by side. Chains ≤ 4 tiles.
+- **The deal is a real one:** tile backs swirl, 21 stacks of 5 + 1, dice pick the gösterge's stack, whole
+  stacks go out, your tiles flip and slide into the sort. Presentation only; the engine deal is unchanged.
+- **Own moves are seamless:** taking from the left and discarding to the right glide with no overshoot or
+  bounce (test/motion.pw.mjs).
+- **Okey is turned upside down on your rack** (gold edge + star), with a guard before throwing one away
+  (not when finishing). Both are Settings toggles.
+- **SLAM:** an okey finish or a pairs (çifte) finish slams the tile down (shake, shockwave, thud, ×2 stamp);
+  çifte gidip okey atmak slams twice (×4, confetti). Bots slam at ~70% force.
+- **Forgetting the gösterge is allowed** and gets a gentle sad moment afterwards (only for you; a bot's miss
+  stays silent because it would leak its hand).
+- **Taşlamak by level:** Çırak none; Kalfa avoids feeding what the next player took; Usta reads both
+  neighbours and avoids tells; Uzman also bluffs a little. Public info only.
+- **Feeding fix (Nov 25):** bot defense was inert (gifts to the next player matched a random discard). Now
+  danger has a baseline from live neighbours; set-completing gifts are ~0.8 of random for Kalfa–Uzman. The
+  floor from public info alone is ~0.78 (test/giftsim.mjs explains). Don't chase lower without cheating.
+- **Levels must feel distinct** in both variants (DESIGN.md has the ladders). Bots chat a little like people
+  at a kahvehane (Bol şans, Eyvallah, Güzel oyun; Hadi! online only), never revealing their hand.
+- **Look:** masa örtüsü (woven cloth, Anatolian border motif, lamp light), wood racks, a kahvehane room on
+  laptops; green, bordo and lacivert cloths. Every screen should look art-directed, never like a form.
+- **Must fit tall phones in the Claude iOS app** (the viewer pads safe areas itself; the playtest build
+  strips our own safe-area padding).
+- **Next:** a trainer to become a better player. Lead's proposal: drills on real positions from your own
+  games + a post-game coach (3 biggest mistakes); also taşlamak, memory, finish-spotting and 101 opening
+  drills. Waiting for Can's ideas.
+
 ## Legal / naming
 - "Rummikub" is a registered trademark: never use it (or lookalikes) anywhere shipped. "Okey" and "101 Okey"
   are traditional game names. No copied artwork or logos.
