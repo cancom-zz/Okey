@@ -898,148 +898,222 @@ export class TableScreen {
     pulse($('.ind', this.root), 'glow', 1400);
   }
 
+  // The deal as at a real kahvehane table (presentation only: the engine's deal and indicator are unchanged).
+  //  1 karıştırma: every tile face down, swirled by hands in overlapping circles, a loud continuous clatter;
+  //  2 each player builds face-down stacks of five in front of their rack (the dealer 6; 21 × 5 + 1 left over);
+  //  3 the dealer rolls a die: the nth of their stacks (counted from their left) lifts, the leftover tile goes on
+  //    top; a second roll picks the tile, counted up from the bottom: it is pulled out and laid face up on top;
+  //  4 from the stack after it, going round, whole stacks slide out: the starter first, a stack each per round;
+  //  5 your stacks tip onto your ıstaka, the tiles turn up and slide into order (opponents' go into their racks);
+  //  6 the rest gather into the draw pile, the gösterge beside it.
   async dealShow(ev, next, { me, okey, hand, want, sorted, board }) {
-    // the stacks' spot: the middle of the felt (the pile and the indicator are not there yet)
-    const cr = $('.center', this.root).getBoundingClientRect();
-    const W = Math.max(cr.width, 170), H = Math.max(cr.height, 120), cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
-    const N = 22, counts = Array(N).fill(5); counts[N - 1] = 1;   // 106 = 21 × 5 + 1
-    let fit = null;
-    for (let R = 2; R <= 6; R++) { const C = Math.ceil(N / R), ps = Math.min(this.dw * 0.66, (W * 0.94) / (C * 1.08), (H * 0.86) / (R * 1.95)); if (!fit || ps > fit.ps) fit = { R, C, ps }; }
-    const ps = Math.max(12, Math.floor(fit.ps)), xs = ps * 1.08, ys = ps * 1.95, C = fit.C, R = fit.R;
+    const R = s => { const e = $(s, this.root); return e ? e.getBoundingClientRect() : null; };
+    const fr = this.felt.getBoundingClientRect(), rk = R('#rack') || fr;
+    const tp = R('.seat.p2 .orack') || R('.seat.p2'), lt = R('.seat.p3'), rt = R('.seat.p1');
+    // the open cloth between the four players
+    const B = { left: (lt ? lt.right : fr.left) + 6, right: (rt ? rt.left : fr.right) - 6, top: (tp ? tp.bottom : fr.top) + 6, bottom: rk.top - 4 };
+    B.w = B.right - B.left; B.h = B.bottom - B.top; B.cx = B.left + B.w / 2; B.cy = B.top + B.h / 2;
+    const flat = B.w > B.h * 1.25;
+    const fitPs = flat ? Math.min((B.w - 24) / 14, (B.h - 28) / 3) : Math.min((B.h - 76) / 7.5, (B.w - 12) / 7.1);
+    const ps = Math.max(12, Math.floor(Math.min(fitPs, this.dw * 0.62, 30)));
+    const sh = ps * 1.5 + 12, gx = Math.round(ps * 0.22), gy = 6;
     board.style.setProperty('--ps', ps + 'px');
-    const off = n => (5 - n) * 1.35;                     // the top tile sits lower on a shorter stack
-    const spot = i => { const r = Math.floor(i / C), inRow = Math.min(C, N - r * C), c = i % C;
-      return { left: cx - (inRow * xs - (xs - ps)) / 2 + c * xs, top: cy - (R * ys) / 2 + r * ys + ps * 0.1 }; };
-    const topG = (el) => { const n = +el.style.getPropertyValue('--n'), L = parseFloat(el.style.left), T = parseFloat(el.style.top); return { cx: L + ps / 2, cy: T + off(n) + ps * 0.75, w: ps, h: ps * 1.5, rot: 0 }; };
+    const E = 2.1, off = n => (5 - n) * E;                     // the top tile sits lower on a shorter stack
+    const topG = el => { const n = +el.style.getPropertyValue('--n'), L = parseFloat(el.style.left), T = parseFloat(el.style.top); return { cx: L + ps / 2, cy: T + off(n) + ps * 0.75, w: ps, h: ps * 1.5, rot: 0 }; };
     const mkStack = (left, top, n) => { const el = document.createElement('div'); el.className = 'dstk'; el.style.cssText = `left:${left}px;top:${top}px;--n:${n}`; el.innerHTML = '<span class="tile back"></span>'; board.appendChild(el); return el; };
-    // move a stack so its top tile lands on a target pose (scaled to the target's size, turned to its rotation)
     const glide = (el, to, ms, delay = 0, arc = 0.14) => {
       const g = topG(el), oy = g.cy - parseFloat(el.style.top);
       el.style.transformOrigin = `${ps / 2}px ${oy}px`;
-      const dx = to.cx - g.cx, dy = to.cy - g.cy, sc = to.w / ps, r = to.rot || 0, lift = Math.min(60, Math.hypot(dx, dy) * arc);
-      return el.animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px,${dy / 2 - lift}px) rotate(${r / 2}deg) scale(${((1 + sc) / 2) * 1.04})` },
+      const dx = to.cx - g.cx, dy = to.cy - g.cy, sc = to.w / ps, r = to.rot || 0, lift = Math.min(40, Math.hypot(dx, dy) * arc);
+      return el.animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px,${dy / 2 - lift}px) rotate(${r / 2}deg) scale(${((1 + sc) / 2) * 1.03})` },
         { transform: `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${sc})` }], { duration: dur(ms), delay: dur(delay), easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
     };
 
-    // 1. the swirl: tile backs circle on the cloth, then each settles where a stack will stand
-    setTimeout(() => sfx('shuffle'), 30);   // its own task, not in the frame that builds the board
-    const stacks = counts.map((n, i) => { const p = spot(i), el = mkStack(p.left, p.top, n); el.style.visibility = 'hidden'; return el; });
-    const frag = document.createDocumentFragment();
-    const swirl = stacks.map((st, i) => {
-      const g = topG(st), el = document.createElement('div');
-      el.className = 'tile back loose'; el.style.cssText = `--tw:${ps}px;left:${g.cx - ps / 2}px;top:${g.cy - ps * 0.75}px`;
+    // where each player's stacks stand: a row in front of the top and bottom racks, a block in front of the side ones
+    const dealer = (ev.dealer + 3) % 4, dp = this.pos(dealer);   // the player before the starter deals
+    const zone = p => {
+      const n = p === dp ? 6 : 5, side = p === 1 || p === 3;
+      const cols = side ? (flat ? 3 : 2) : 6, rows = Math.ceil(n / cols);
+      const w = cols * ps + (cols - 1) * gx, h = rows * sh + (rows - 1) * gy;
+      const x = p === 3 ? B.left + 6 : p === 1 ? B.right - 6 - w : B.cx - w / 2;
+      const y = p === 2 ? B.top + 4 : p === 0 ? B.bottom - 4 - h : B.cy - h / 2;
+      const spots = [];
+      for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols), x0 = x + (w - (inRow * ps + (inRow - 1) * gx)) / 2; spots.push({ left: x0 + c * (ps + gx), top: y + r * (sh + gy) }); }
+      // counted from the player's own left: me left → right, across the table right → left, the sides along their edge
+      const key = s => (p === 0 ? s.left * 1e3 + s.top : p === 2 ? -s.left * 1e3 - s.top : p === 1 ? -s.top * 1e3 - s.left : s.top * 1e3 + s.left);
+      spots.sort((a, b) => key(a) - key(b));
+      return { spots, cx: x + w / 2, cy: y + h / 2 };
+    };
+    const seats = [0, 1, 2, 3].map(k => (dealer + k) % 4);          // going round from the dealer
+    const zones = new Map(seats.map(s => [s, zone(this.pos(s))]));
+    const stacks = [], owner = [];
+    seats.forEach(s => zones.get(s).spots.forEach(sp => { stacks.push(mkStack(sp.left, sp.top, 1)); owner.push(s); }));
+    const dz = zones.get(dealer), N = stacks.length;                  // 21
+    const lo = { left: dz.cx + (B.cx - dz.cx) * 0.42 - ps / 2, top: dz.cy + (B.cy - dz.cy) * 0.42 - sh / 2 };
+    const leftover = mkStack(lo.left, lo.top, 1);
+    const all = [...stacks, leftover];
+    all.forEach(el => { el.style.visibility = 'hidden'; });
+
+    // 1. karıştırma: hands swirl the tiles in overlapping circles across the cloth
+    setTimeout(() => sfx('mix'), 30);
+    const hands = [[-0.22, -0.12], [0.2, 0.1], [0.02, 0.22], [-0.05, -0.25]].map(([a, b]) => ({ x: B.cx + a * B.w, y: B.cy + b * B.h }));
+    const rad = Math.min(B.w, B.h) * 0.26;
+    const frag = document.createDocumentFragment(), loose = [];
+    for (let i = 0; i < 36; i++) {
+      const tgt = all[i % all.length], g = topG(tgt), hnd = hands[i % hands.length];
+      const el = document.createElement('div'); el.className = 'tile back loose';
+      el.style.cssText = `--tw:${ps}px;left:${g.cx - ps / 2}px;top:${g.cy - ps * 0.75}px`;
       frag.appendChild(el);
-      const a0 = Math.random() * Math.PI * 2, rx = W * (0.22 + Math.random() * 0.2), ry = H * (0.16 + Math.random() * 0.16), r0 = Math.random() * 360;
-      const at = k => { const a = a0 + k * 1.35; return `translate(${cx + Math.cos(a) * rx * (1 - k * 0.12) - g.cx}px,${cy + Math.sin(a) * ry * (1 - k * 0.12) - g.cy}px) rotate(${r0 + k * 95}deg)`; };
-      return [el, [{ transform: at(0), opacity: 0, offset: 0 }, { transform: at(0.4), opacity: 1, offset: 0.12 }, { transform: at(1), offset: 0.42 }, { transform: at(1.7), offset: 0.68, easing: 'cubic-bezier(.3,.6,.3,1)' },
-        { transform: `translate(0,0) rotate(${(i % 3) - 1}deg)`, offset: 1 }], { duration: dur(720), delay: dur(i * 6), easing: 'linear', fill: 'both' }];
-    });
-    board.appendChild(frag);
-    await Promise.all(swirl.map(([el, kf, o]) => el.animate(kf, o).finished.catch(() => {})));
-    stacks.forEach(st => { st.style.visibility = ''; });
-    board.querySelectorAll('.loose').forEach(x => x.remove());
-    sfx('stack');
-
-    // 2. the dice: thrown from the dealer's side, they tumble and settle; their total counts to a stack
-    const dealerEl = $(this.pos(ev.dealer) === 0 ? '.mine .plate' : `.seat.p${this.pos(ev.dealer)} .plate`, this.root);
-    const dr = dealerEl ? dealerEl.getBoundingClientRect() : cr;
-    const dd = Math.round(Math.max(14, Math.min(26, ps * 0.8))), PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-    const v = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
-    const face = (el, n) => el.querySelectorAll('i').forEach((p, k) => p.classList.toggle('on', PIPS[n - 1].includes(k)));
-    const dice = v.map((n, k) => {
-      const el = document.createElement('div'); el.className = 'die' + (k ? ' red' : ''); el.style.setProperty('--dd', dd + 'px');
-      el.innerHTML = '<i></i>'.repeat(9); face(el, 1 + ((n + 2) % 6));
-      const ex = cx + (k ? 0.9 : -0.9) * dd, ey = cy + (k ? -0.35 : 0.35) * dd;
-      el.style.left = ex - dd / 2 + 'px'; el.style.top = ey - dd / 2 + 'px'; board.appendChild(el);
-      const sx = dr.left + dr.width / 2 - ex + (k ? 10 : -10), sy = dr.top + dr.height / 2 - ey, spin = (k ? 1 : -1) * (540 + Math.random() * 200);
-      const a = el.animate([{ transform: `translate(${sx}px,${sy}px) rotate(0deg) scale(1.25)`, opacity: 0 }, { transform: `translate(${sx * 0.5}px,${sy * 0.5}px) rotate(${spin * 0.55}deg) scale(1.3)`, opacity: 1, offset: 0.3 },
-        { transform: `translate(${sx * 0.12}px,${sy * 0.12}px) rotate(${spin * 0.86}deg) scale(1.06)`, offset: 0.62 }, { transform: `translate(${sx * 0.03}px,${sy * 0.03}px) rotate(${spin * 0.96}deg) scale(1.1)`, offset: 0.8 },
-        { transform: `translate(0,0) rotate(${spin}deg) scale(1)` }], { duration: dur(560), delay: dur(k * 50), easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'both' });
-      const roll = setInterval(() => face(el, 1 + Math.floor(Math.random() * 6)), 70);
-      return a.finished.catch(() => {}).then(() => { clearInterval(roll); face(el, n); });
-    });
-    setTimeout(() => sfx('dice'), dur(170));
-    await Promise.all(dice);
-    const pick = (v[0] + v[1] - 1) % N, pst = stacks[pick];
-    pst.classList.add('pick');
-    await wait(260);
-    board.querySelectorAll('.die').forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(220), fill: 'forwards' }));
-
-    // 3. the picked stack's top tile turns up as the gösterge and goes beside the pile spot; the okey is marked
-    this.setIndicator(ev.indicator, true, true);
-    const indTile = $('.indt .tile', this.root), from = topG(pst);
-    counts[pick]--; pst.style.setProperty('--n', counts[pick]);
-    sfx('flip');
-    await fly({ id: ev.indicator, okey: null, from, to: this.indGeom(), faceFrom: false, faceTo: true, flipAt: 'mid', ms: 440, arc: 0.3, onLand: () => { if (indTile) indTile.style.visibility = ''; this.setIndicator(ev.indicator); } });
-    pst.classList.remove('pick');
-    board.querySelectorAll('.die').forEach(x => x.remove());
-    const ok = $('#okeyis', this.root);
-    if (ok && dur(320)) {
-      ok.animate([{ opacity: 0, transform: 'translateX(-8px) scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: dur(320), easing: 'cubic-bezier(.2,.9,.3,1.2)' });
-      const rb = $('.ribbon', ok); if (rb) rb.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: dur(360), delay: dur(160), fill: 'backwards', easing: 'ease-out' });
-      sfx('chime');
+      const a0 = Math.random() * 6.283, r = rad * (0.45 + Math.random() * 0.75), dir = i % 2 ? 1 : -1, r0 = Math.random() * 360, spin = 1.6 + Math.random() * 0.8;
+      const at = k => { const a = a0 + dir * k * spin * 2.2, rr = r * (1 - 0.18 * Math.sin(k * 3)); return `translate(${hnd.x + Math.cos(a) * rr - g.cx}px,${hnd.y + Math.sin(a) * rr * 0.8 - g.cy}px) rotate(${r0 + dir * k * 160}deg)`; };
+      loose.push([el, [{ transform: at(0), opacity: 0, offset: 0 }, { transform: at(0.15), opacity: 1, offset: 0.08 }, { transform: at(0.4), offset: 0.3 }, { transform: at(0.65), offset: 0.52 },
+        { transform: at(0.9), offset: 0.72, easing: 'cubic-bezier(.3,.6,.3,1)' }, { transform: `translate(0,0) rotate(${(i % 3) - 1}deg)`, offset: 1 }], { duration: dur(1100), delay: dur((i % 6) * 12), easing: 'linear', fill: 'both' }]);
     }
+    board.appendChild(frag);
+    await Promise.all(loose.map(([el, kf, o]) => el.animate(kf, o).finished.catch(() => {})));
 
-    // 4. whole stacks go out, seat by seat in turn order from the dealer's right; the dealer's last packet is one more
+    // 2. stacks of five grow in front of every player at once, a tile at a time
+    all.forEach(el => { el.style.visibility = ''; });
+    board.querySelectorAll('.loose').forEach(x => x.remove());
+    let lastClick = 0;
+    const click = () => { const t = performance.now(); if (t - lastClick > 45) { lastClick = t; sfx('tick'); } };
+    await Promise.all(stacks.map((el, i) => (async () => {
+      await wait((i % 6) * 40 + Math.random() * 60);
+      for (let n = 2; n <= 5; n++) { await wait(125 + Math.random() * 45); el.style.setProperty('--n', n); click(); }
+    })()));
+    await wait(120);
+
+    // 3. the dealer's die picks a stack (counted from the dealer's left); the leftover tile goes on top of it
+    const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+    const dd = Math.round(Math.max(14, Math.min(24, ps * 0.85)));
+    const face = (el, n) => el.querySelectorAll('i').forEach((q, k) => q.classList.toggle('on', PIPS[n - 1].includes(k)));
+    const die = document.createElement('div'); die.className = 'die'; die.style.setProperty('--dd', dd + 'px'); die.innerHTML = '<i></i>'.repeat(9);
+    // it lands on the cloth between the dealer's stacks and the middle, never on a rack
+    const land = { x: dz.cx + (B.cx - dz.cx) * 0.62 + ps * 0.9, y: dz.cy + (B.cy - dz.cy) * 0.62 };
+    land.x = Math.max(B.left + dd, Math.min(B.right - dd, land.x)); land.y = Math.max(B.top + dd, Math.min(B.bottom - dd, land.y));
+    die.style.left = land.x - dd / 2 + 'px'; die.style.top = land.y - dd / 2 + 'px';
+    board.appendChild(die);
+    const roll = async (n, from, ms) => {
+      const spin = (Math.random() < 0.5 ? -1 : 1) * (420 + Math.random() * 240), sx = from.x - land.x, sy = from.y - land.y;
+      const tick = setInterval(() => face(die, 1 + Math.floor(Math.random() * 6)), 65);
+      setTimeout(() => sfx('dice'), dur(ms * 0.25));
+      await die.animate([{ transform: `translate(${sx}px,${sy}px) rotate(0deg) scale(1.2)`, opacity: from.fade ? 0 : 1 }, { transform: `translate(${sx * 0.45}px,${sy * 0.45 - 6}px) rotate(${spin * 0.55}deg) scale(1.22)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${sx * 0.1}px,${sy * 0.1}px) rotate(${spin * 0.88}deg) scale(1.04)`, offset: 0.7 }, { transform: `translate(0,0) rotate(${spin}deg) scale(1)` }],
+      { duration: dur(ms), easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'forwards' }).finished.catch(() => {});
+      clearInterval(tick); face(die, n);
+    };
+    const mineIdx = stacks.map((el, i) => (owner[i] === dealer ? i : -1)).filter(i => i >= 0);
+    const n1 = 1 + Math.floor(Math.random() * mineIdx.length), pick = mineIdx[n1 - 1], pst = stacks[pick];
+    await roll(n1, { x: dz.cx, y: dz.cy, fade: true }, 480);
+    await wait(130);
+    pst.classList.add('pick');
+    await glide(leftover, { ...topG(pst), cy: topG(pst).cy - E }, 300, 0, 0.2);
+    leftover.remove(); pst.style.setProperty('--n', 6); sfx('stack');
+    await wait(140);
+    // a second roll counts up from the bottom of that stack: that tile is pulled out and laid face up on top
+    const n2 = 1 + Math.floor(Math.random() * 6);
+    await roll(n2, { x: land.x + dd * 1.4, y: land.y - dd * 0.8 }, 420);
+    await wait(120);
+    const g0 = topG(pst), out = { ...g0, cx: g0.cx + ps * 0.95, cy: g0.cy + (6 - n2) * E + 2 };
+    pst.style.setProperty('--n', 5);
+    const gTile = document.createElement('div'); gTile.className = tileClass(ev.indicator, null) + ' dgos'; gTile.innerHTML = tileInner(ev.indicator);
+    const gTop = topG(pst);
+    gTile.style.cssText = `--tw:${ps}px;left:${gTop.cx - ps / 2}px;top:${gTop.cy - ps * 0.75 - 2}px;visibility:hidden`;
+    board.appendChild(gTile);
+    sfx('flip');
+    await fly({ id: ev.indicator, okey: null, from: out, to: { ...gTop, cy: gTop.cy - 2, rot: -4 }, faceFrom: false, faceTo: true, flipAt: 'mid', ms: 440, arc: 0.5, onLand: () => { gTile.style.visibility = ''; } });
+    gTile.style.rotate = '-4deg';
+    pst.classList.remove('pick');
+    die.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(240), fill: 'forwards' });
+    this.setIndicator(ev.indicator, true, true);   // its place beside the pile stays empty for now
+    await wait(120);
+    die.remove();
+
+    // 4. handing out: from the stack after the gösterge's, going round; the starter (the dealer's right) first
+    const counts = stacks.map(el => +el.style.getPropertyValue('--n'));
     let cur = (pick + 1) % N;
-    const take = n => { const out = []; for (let guard = 0; n > 0 && guard < N * 2; guard++) { if (!counts[cur]) { cur = (cur + 1) % N; continue; } const k = Math.min(n, counts[cur]); out.push([cur, k]); counts[cur] -= k; n -= k; if (!counts[cur]) cur = (cur + 1) % N; } return out; };
-    const order = [1, 2, 3, 0].map(k => (ev.dealer + k) % 4);
-    const packets = order.map(seat => { const out = []; for (let n = want[seat]; n > 0; n -= 5) out.push(Math.min(5, n)); return out; });
-    const given = [0, 0, 0, 0], flights = [], gap = this.is101 ? 52 : 76;
-    let k = 0;
+    const take = n => { const res = []; for (let guard = 0; n > 0 && guard < N * 2; guard++) { if (!counts[cur]) { cur = (cur + 1) % N; continue; } const k = Math.min(n, counts[cur]); res.push([cur, k]); counts[cur] -= k; n -= k; if (!counts[cur]) cur = (cur + 1) % N; } return res; };
+    const order = [0, 1, 2, 3].map(k => (ev.dealer + k) % 4);
+    const packets = order.map(seat => { const res = []; for (let n = want[seat]; n > 0; n -= 5) res.push(Math.min(5, n)); return res; });
     const rounds = Math.max(...packets.map(x => x.length));
-    // every target is measured first (reads), then the stacks move (writes): no layout thrash mid-deal
-    const plan = [];
+    const given = [0, 0, 0, 0], plan = [];
+    // my stacks wait in a row resting against the front of my rack
+    const myCount = me != null ? packets[order.indexOf(me)].length : 0;
+    const restY = rk.top - sh * 0.55, restX = k => rk.left + rk.width / 2 + (k - (myCount - 1) / 2) * (ps + gx * 2) - ps / 2;
+    let myK = 0;
     for (let rd = 0; rd < rounds; rd++) {
       order.forEach((seat, oi) => {
         const n = packets[oi][rd]; if (!n) return;
         const p = this.pos(seat), first = given[seat]; given[seat] += n;
         const ids = seat === me ? hand.slice(first, first + n) : null;
         const oslots = seat !== me && p ? this.oppSlots(p).slice(first, first + n) : null;
-        let to;
-        if (ids) to = rectGeo(this.rack.slotRect(this.rack.slotOf(ids[Math.floor((ids.length - 1) / 2)])));
+        let to = null, rest = null;
+        if (ids) { rest = { left: restX(myK), top: restY }; to = { cx: rest.left + ps / 2, cy: rest.top + off(n) + ps * 0.75, w: ps, h: ps * 1.5, rot: 0 }; myK++; }
         else if (oslots && oslots.length) to = this.oppGeom(p, oslots[Math.floor((oslots.length - 1) / 2)]);
-        plan.push({ n, p, ids, oslots, to });
+        plan.push({ n, p, ids, oslots, to, rest });
       });
     }
-    plan.forEach(({ n, p, ids, oslots, to }) => {
-      const chunks = take(n), delay = k++ * gap;
+    const gap = this.is101 ? 62 : 84, flights = [], mine = [];
+    plan.forEach(({ n, p, ids, oslots, to, rest }, k) => {
+      const chunks = take(n);
       chunks.forEach(([i, m], ci) => {
-        const src = stacks[i], have = +src.style.getPropertyValue('--n');
+        const src = stacks[i], have = counts[i] + m;
         let el = src;
-        if (m < have) { el = mkStack(parseFloat(src.style.left), parseFloat(src.style.top) + (m - have) * 1.35, m); src.style.setProperty('--n', have - m); }
+        if (m < have) { el = mkStack(parseFloat(src.style.left), parseFloat(src.style.top) + (m - have) * E, m); src.style.setProperty('--n', have - m); }
         else src.dataset.gone = '1';
         if (!to) { el.remove(); return; }
         const last = ci === chunks.length - 1;
-        flights.push(sleep(dur(delay)).then(() => sfx('slide', { level: 0.6 })).then(() => glide(el, to, 330, 0, 0.12)).then(() => {
+        flights.push(sleep(dur(k * gap)).then(() => sfx('slide', { level: 0.55 })).then(() => glide(el, to, 360, 0, 0.06)).then(() => {
+          if (ids) {   // it stays, resting against my rack, until all are out
+            if (!last) { el.remove(); return; }
+            const L = parseFloat(el.style.left), T = parseFloat(el.style.top);
+            el.getAnimations().forEach(a => a.cancel());
+            el.style.left = rest.left + 'px'; el.style.top = rest.top + (L ? 0 : 0) + 'px'; el.style.setProperty('--n', n); void T;
+            mine.push({ el, ids }); sfx('clack', { level: 0.5 });
+            return;
+          }
           el.remove();
           if (!last) return;
-          if (ids) { this.rack.dealIn(ids, this.rack.slotOf(ids[Math.floor((ids.length - 1) / 2)])); sfx('rack', { level: 0.7 }); }
-          else { oslots.forEach(x => this.oppReveal(p, x)); sfx('clack', { level: 0.35, pitch: 1.1 }); }
+          oslots.forEach(x => this.oppReveal(p, x)); sfx('clack', { level: 0.35, pitch: 1.1 });
         }));
       });
     });
     await Promise.all(flights);
 
-    // 5. what is left stays in the middle: the stacks slide together into the draw pile
+    // 5. my stacks tip over onto my ıstaka, five tiles spreading face down into their slots; meanwhile 6. the rest
+    //    of the stacks gather into the draw pile and the gösterge goes to its place beside it
     this.setPile(ev.pileCount);
     const targets = $$('#pile .pst .tile', this.root).map(x => geomOf(x, this.ps, this.ps * 1.5, 0));
-    const left = stacks.filter(x => x.isConnected && !x.dataset.gone && +x.style.getPropertyValue('--n') > 0);
-    const toPile = left.map((st, j) => { const tg = targets[Math.min(j, targets.length - 1)]; return tg ? glide(st, tg, 380, j * 30, 0.05) : Promise.resolve(); });
-    if (left.length) sfx('slide');
-    // 6. meanwhile my tiles turn face up, one after another, then slide into order
-    const flips = hand.map((id, i) => wait(i * (this.is101 ? 14 : 17)).then(() => this.rack.turnUp(id, dur(200)).then(() => { if (i % 4 === 0) sfx('tick'); })));
-    await Promise.all([...toPile, ...flips]);
+    const leftStacks = stacks.filter((x, i) => !x.dataset.gone && counts[i] > 0);
+    const toPile = leftStacks.map((s, j) => { const tg = targets[Math.min(j, targets.length - 1)]; return tg ? glide(s, tg, 420, 120 + j * 35, 0.05) : Promise.resolve(); });
+    const gDone = fly({ id: ev.indicator, okey: null, from: { ...topG(stacks[pick]), cy: topG(stacks[pick]).cy - 2, rot: -4 }, to: this.indGeom(), faceFrom: true, faceTo: true, ms: 420, arc: 0.2, delay: 160,
+      onLaunch: () => gTile.remove(), onLand: () => {
+        this.setIndicator(ev.indicator);   // face up beside the pile; the okey gets its ribbon
+        const ok = $('#okeyis', this.root);
+        if (ok && dur(320)) {
+          ok.animate([{ opacity: 0, transform: 'translateX(-8px) scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: dur(320), easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+          const rb = $('.ribbon', ok); if (rb) rb.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: dur(360), delay: dur(160), fill: 'backwards', easing: 'ease-out' });
+          sfx('chime');
+        }
+      } });
+    if (leftStacks.length) setTimeout(() => sfx('slide'), dur(140));
+    mine.sort((a, b) => parseFloat(a.el.style.left) - parseFloat(b.el.style.left));
+    const tips = mine.map(({ el, ids }, j) => {
+      const mid = this.rack.slotOf(ids[Math.floor((ids.length - 1) / 2)]);
+      return glide(el, rectGeo(this.rack.slotRect(mid)), 260, j * 90, 0.1).then(() => { el.remove(); this.rack.dealIn(ids, mid); sfx('rack', { level: 0.6 }); });
+    });
+    await Promise.all([...tips, ...toPile, gDone]);
     $('#pile', this.root).classList.remove('dealing');
     board.querySelectorAll('.dstk').forEach(x => x.remove());
-    await wait(120);
+    // the tiles turn face up in a quick ripple, then slide into order; the okeys turn upside down last
+    await Promise.all(hand.map((id, i) => wait(i * (this.is101 ? 13 : 16)).then(() => this.rack.turnUp(id, dur(190)).then(() => { if (i % 4 === 0) sfx('tick'); }))));
+    await wait(100);
     const st = this.is101 ? 10 : 13;
     sorted.forEach((id, i) => { if (id == null) return; const el = this.rack.els.get(id); if (el) el.style.transition = `transform ${dur(380)}ms cubic-bezier(.3,.75,.3,1) ${dur(i * st)}ms`; });
     this.rack.layout(sorted);
     sfx('tick');
     await wait(400 + sorted.reduce((m, id, i) => (id == null ? m : i), 0) * st);
     this.rack.els.forEach(el => { el.style.transition = ''; });
-    // the okeys turn upside down last
     const okeys = hand.filter(id => isOkey(id, okey));
     if (okeys.length) { this.rack.turnOkeys(okeys); sfx('flip'); await wait(340); }
   }

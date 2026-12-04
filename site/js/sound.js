@@ -119,6 +119,12 @@ export function sfx(kind, opt = {}) {
       case 'pop': tone(t, 520, 0.09, { gain: 0.05, fEnd: 980 }); break;
       case 'error': tone(t, 180, 0.14, { gain: 0.05, type: 'square', fEnd: 140 }); break;
       case 'fanfare': [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.12, f, 0.5, { gain: 0.05, type: i % 2 ? 'sine' : 'triangle' })); break;
+      case 'mix': {   // karıştırma: hands swirling 106 tiles: a continuous clatter that swells and fades
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.25); g.gain.setValueAtTime(1, t + 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+        noise(t, 1.3, { f: 1400, q: 0.5, gain: 0.07, decay: 2 });
+        for (let k = 0; k < 30; k++) { const at = t + Math.pow(Math.random(), 0.9) * 1.25, env = Math.sin(Math.min(1, (at - t) / 1.25) * Math.PI); clack(at, (0.12 + Math.random() * 0.3) * (0.4 + 0.6 * env), rnd(0.8, 1.35)); }
+        void g; break;
+      }
       case 'dice': {   // two dice tumbling on the felt: quick bright knocks that spread out as they slow
         let at = t; for (let k = 0; k < 9; k++) { clack(at, rnd(0.18, 0.4) * (1 - k * 0.06), rnd(1.5, 1.9)); at += 0.035 + k * k * 0.004; }
         break;

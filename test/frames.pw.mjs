@@ -54,7 +54,7 @@ if (variant !== 'slam') {
   await p.goto(`http://localhost:${PORT}/?${q}#/`);
   await p.waitForSelector('#hSolo');
   await p.click('#hSolo');
-  await sheet('deal', await grab(p, 'deal', 40, 90), 8);
+  await sheet('deal', await grab(p, 'deal', 48, 60), 8);
   // play our turn through (draw if needed, then discard) so the bots play next
   const discardStage = async () => { for (let i = 0; i < 50 && !(await state(p)).discard; i++) await p.waitForTimeout(80); };
   const s = await untilMyTurn(p, 30000);

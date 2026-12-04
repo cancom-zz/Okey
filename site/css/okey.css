@@ -839,12 +839,12 @@ body:has(#modal .mask) .guide{display:none}
 /* ===== the draw pile: the stacks of five left after the deal, overlapping in a small block ===== */
 .pile{--ps:26px}
 .pside,.ptop{display:none}
-.pblock{position:relative;display:block;width:calc(var(--ps) * (1 + .9 * (var(--pc, 3) - 1)));height:calc(var(--ps) * 1.5 + 9px + (var(--pr, 1) - 1) * var(--ps) * 1.02)}
-.pst{position:absolute;left:calc(var(--x) * var(--ps) * .9);top:calc(var(--y) * var(--ps) * 1.02);width:var(--ps);height:calc(var(--ps) * 1.5 + 8px)}
+.pblock{position:relative;display:block;width:calc(var(--ps) * (1 + .9 * (var(--pc, 3) - 1)));height:calc(var(--ps) * 1.5 + 13px + (var(--pr, 1) - 1) * var(--ps) * 1.02)}
+.pst{position:absolute;left:calc(var(--x) * var(--ps) * .9);top:calc(var(--y) * var(--ps) * 1.02);width:var(--ps);height:calc(var(--ps) * 1.5 + 12px)}
 /* a stack of n tiles: the top tile back, the edges of the ones under it */
-.pst .tile,.dstk .tile{--tw:var(--ps);position:absolute;left:0;top:calc((5 - var(--n, 5)) * 1.35px)}
-.pst::after,.dstk::after{content:"";position:absolute;left:0;right:0;top:calc((5 - var(--n, 5)) * 1.35px + var(--ps) * 1.5 - 3px);height:calc(var(--n, 5) * 1.35px + 3px);
-  border-radius:0 0 calc(var(--ps) * .14) calc(var(--ps) * .14);background:repeating-linear-gradient(180deg,#f1e6c6 0 1.35px,#b49a69 1.35px 2.3px);box-shadow:0 3px 5px rgba(0,0,0,.45);z-index:-1}
+.pst .tile,.dstk .tile{--tw:var(--ps);position:absolute;left:0;top:calc((5 - var(--n, 5)) * 2.1px)}
+.pst::after,.dstk::after{content:"";position:absolute;left:0;right:0;top:calc((5 - var(--n, 5)) * 2.1px + var(--ps) * 1.5 - 3px);height:calc(var(--n, 5) * 2.1px + 3px);
+  border-radius:0 0 calc(var(--ps) * .14) calc(var(--ps) * .14);background:repeating-linear-gradient(180deg,#f3e9cc 0 1.5px,#a88e5c 1.5px 2.1px);box-shadow:0 3px 5px rgba(0,0,0,.45);z-index:-1}
 .pst,.dstk{isolation:isolate}
 .pile.dealing .pblock,.pile.dealing .pplate{visibility:hidden}
 .pst.hid{visibility:hidden}
@@ -853,7 +853,7 @@ body:has(#modal .mask) .guide{display:none}
 .pplate{bottom:-10px}
 
 /* ===== the deal board (in the flight layer): stacks of five, the swirl, the dice ===== */
-.dstk{position:fixed;width:var(--ps);height:calc(var(--ps) * 1.5 + 8px)}
+.dstk{position:fixed;width:var(--ps);height:calc(var(--ps) * 1.5 + 12px)}
 .dstk.pick .tile{box-shadow:0 0 0 2px #ffe39a,0 0 16px rgba(255,210,110,.75)}
 .loose{position:fixed}
 .die{position:fixed;box-sizing:border-box;width:var(--dd);height:var(--dd);border-radius:22%;background:linear-gradient(145deg,#fffef8,#e9e2cf);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),inset 0 1px 0 #fff,0 3px 6px rgba(0,0,0,.45);
@@ -1277,3 +1277,8 @@ body:has(#modal .mask) .guide{display:none}
 .felt .bar .chip.round{padding:0;letter-spacing:0;text-indent:0}
 .felt.land .bar .chip.round{width:30px;height:30px}
 .felt.wide .bar .chip.round{width:38px;height:38px}
+
+/* the deal: the picked stack lifts and glows; the gösterge lies face up on its stack */
+.dealboard .dstk{transition:translate .15s ease-out}
+.dealboard .dstk.pick{translate:0 -4px}
+.dealboard .dgos{position:absolute;box-shadow:0 0 0 1.5px #ffe39a,0 0 12px rgba(255,210,110,.6),0 2px 3px rgba(0,0,0,.35)}
