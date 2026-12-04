@@ -915,12 +915,12 @@ export class TableScreen {
     B.w = B.right - B.left; B.h = B.bottom - B.top; B.cx = B.left + B.w / 2; B.cy = B.top + B.h / 2;
     const flat = B.w > B.h * 1.25;
     const fitPs = flat ? Math.min((B.w - 24) / 14, (B.h - 28) / 3) : Math.min((B.h - 76) / 7.5, (B.w - 12) / 7.1);
-    const ps = Math.max(12, Math.floor(Math.min(fitPs, this.dw * 0.62, 30)));
+    const wideT = this.felt.classList.contains("wide"), ps = Math.max(12, Math.floor(Math.min(fitPs, this.dw * (wideT ? 0.75 : 0.62), wideT ? 46 : 30)));
     const sh = ps * 1.5 + 12, gx = Math.round(ps * 0.22), gy = 6;
     board.style.setProperty('--ps', ps + 'px');
     const E = 2.1, off = n => (5 - n) * E;                     // the top tile sits lower on a shorter stack
     const topG = el => { const n = +el.style.getPropertyValue('--n'), L = parseFloat(el.style.left), T = parseFloat(el.style.top); return { cx: L + ps / 2, cy: T + off(n) + ps * 0.75, w: ps, h: ps * 1.5, rot: 0 }; };
-    const mkStack = (left, top, n) => { const el = document.createElement('div'); el.className = 'dstk'; el.style.cssText = `left:${left}px;top:${top}px;--n:${n}`; el.innerHTML = '<span class="tile back"></span>'; board.appendChild(el); return el; };
+    const mkStack = (left, top, n) => { const el = document.createElement('div'); el.className = 'dstk'; el.style.cssText = `left:${left}px;top:${top}px;--n:${n}`; el.innerHTML = '<span class="tile back"></span>'; (mkStack.into || board).appendChild(el); return el; };
     const glide = (el, to, ms, delay = 0, arc = 0.14) => {
       const g = topG(el), oy = g.cy - parseFloat(el.style.top);
       el.style.transformOrigin = `${ps / 2}px ${oy}px`;
@@ -942,24 +942,26 @@ export class TableScreen {
       // counted from the player's own left: me left → right, across the table right → left, the sides along their edge
       const key = s => (p === 0 ? s.left * 1e3 + s.top : p === 2 ? -s.left * 1e3 - s.top : p === 1 ? -s.top * 1e3 - s.left : s.top * 1e3 + s.left);
       spots.sort((a, b) => key(a) - key(b));
-      return { spots, cx: x + w / 2, cy: y + h / 2 };
+      return { spots, cx: x + w / 2, cy: y + h / 2, w, h };
     };
     const seats = [0, 1, 2, 3].map(k => (dealer + k) % 4);          // going round from the dealer
     const zones = new Map(seats.map(s => [s, zone(this.pos(s))]));
     const stacks = [], owner = [];
+    mkStack.into = document.createDocumentFragment();   // built off the page, added in one go
     seats.forEach(s => zones.get(s).spots.forEach(sp => { stacks.push(mkStack(sp.left, sp.top, 1)); owner.push(s); }));
     const dz = zones.get(dealer), N = stacks.length;                  // 21
     const lo = { left: dz.cx + (B.cx - dz.cx) * 0.42 - ps / 2, top: dz.cy + (B.cy - dz.cy) * 0.42 - sh / 2 };
     const leftover = mkStack(lo.left, lo.top, 1);
     const all = [...stacks, leftover];
     all.forEach(el => { el.style.visibility = 'hidden'; });
+    board.appendChild(mkStack.into); mkStack.into = null;
 
     // 1. karıştırma: hands swirl the tiles in overlapping circles across the cloth
     setTimeout(() => sfx('mix'), 30);
     const hands = [[-0.22, -0.12], [0.2, 0.1], [0.02, 0.22], [-0.05, -0.25]].map(([a, b]) => ({ x: B.cx + a * B.w, y: B.cy + b * B.h }));
     const rad = Math.min(B.w, B.h) * 0.26;
     const frag = document.createDocumentFragment(), loose = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 30; i++) {
       const tgt = all[i % all.length], g = topG(tgt), hnd = hands[i % hands.length];
       const el = document.createElement('div'); el.className = 'tile back loose';
       el.style.cssText = `--tw:${ps}px;left:${g.cx - ps / 2}px;top:${g.cy - ps * 0.75}px`;
@@ -967,7 +969,7 @@ export class TableScreen {
       const a0 = Math.random() * 6.283, r = rad * (0.45 + Math.random() * 0.75), dir = i % 2 ? 1 : -1, r0 = Math.random() * 360, spin = 1.6 + Math.random() * 0.8;
       const at = k => { const a = a0 + dir * k * spin * 2.2, rr = r * (1 - 0.18 * Math.sin(k * 3)); return `translate(${hnd.x + Math.cos(a) * rr - g.cx}px,${hnd.y + Math.sin(a) * rr * 0.8 - g.cy}px) rotate(${r0 + dir * k * 160}deg)`; };
       loose.push([el, [{ transform: at(0), opacity: 0, offset: 0 }, { transform: at(0.15), opacity: 1, offset: 0.08 }, { transform: at(0.4), offset: 0.3 }, { transform: at(0.65), offset: 0.52 },
-        { transform: at(0.9), offset: 0.72, easing: 'cubic-bezier(.3,.6,.3,1)' }, { transform: `translate(0,0) rotate(${(i % 3) - 1}deg)`, offset: 1 }], { duration: dur(1100), delay: dur((i % 6) * 12), easing: 'linear', fill: 'both' }]);
+        { transform: at(0.9), offset: 0.72, easing: 'cubic-bezier(.3,.6,.3,1)' }, { transform: `translate(0,0) rotate(${(i % 3) - 1}deg)`, offset: 1 }], { duration: dur(1000), delay: dur((i % 6) * 12), easing: 'linear', fill: 'both' }]);
     }
     board.appendChild(frag);
     await Promise.all(loose.map(([el, kf, o]) => el.animate(kf, o).finished.catch(() => {})));
@@ -979,7 +981,7 @@ export class TableScreen {
     const click = () => { const t = performance.now(); if (t - lastClick > 45) { lastClick = t; sfx('tick'); } };
     await Promise.all(stacks.map((el, i) => (async () => {
       await wait((i % 6) * 40 + Math.random() * 60);
-      for (let n = 2; n <= 5; n++) { await wait(125 + Math.random() * 45); el.style.setProperty('--n', n); click(); }
+      for (let n = 2; n <= 5; n++) { await wait(110 + Math.random() * 40); el.style.setProperty('--n', n); click(); }
     })()));
     await wait(120);
 
@@ -989,7 +991,10 @@ export class TableScreen {
     const face = (el, n) => el.querySelectorAll('i').forEach((q, k) => q.classList.toggle('on', PIPS[n - 1].includes(k)));
     const die = document.createElement('div'); die.className = 'die'; die.style.setProperty('--dd', dd + 'px'); die.innerHTML = '<i></i>'.repeat(9);
     // it lands on the cloth between the dealer's stacks and the middle, never on a rack
-    const land = { x: dz.cx + (B.cx - dz.cx) * 0.62 + ps * 0.9, y: dz.cy + (B.cy - dz.cy) * 0.62 };
+    // (just past the edge of the dealer's stacks, toward the middle of the table)
+    const ux = B.cx - dz.cx, uy = B.cy - dz.cy, ul = Math.hypot(ux, uy) || 1, dx1 = ux / ul, dy1 = uy / ul;
+    const edge = Math.min(Math.abs(dx1) > 1e-3 ? dz.w / 2 / Math.abs(dx1) : 1e9, Math.abs(dy1) > 1e-3 ? dz.h / 2 / Math.abs(dy1) : 1e9);
+    const land = { x: dz.cx + dx1 * (edge + dd * 1.4) + dy1 * dd * 0.8, y: dz.cy + dy1 * (edge + dd * 1.4) - dx1 * dd * 0.8 };
     land.x = Math.max(B.left + dd, Math.min(B.right - dd, land.x)); land.y = Math.max(B.top + dd, Math.min(B.bottom - dd, land.y));
     die.style.left = land.x - dd / 2 + 'px'; die.style.top = land.y - dd / 2 + 'px';
     board.appendChild(die);
@@ -1053,7 +1058,7 @@ export class TableScreen {
         plan.push({ n, p, ids, oslots, to, rest });
       });
     }
-    const gap = this.is101 ? 62 : 84, flights = [], mine = [];
+    const gap = this.is101 ? 56 : 74, flights = [], mine = [];
     plan.forEach(({ n, p, ids, oslots, to, rest }, k) => {
       const chunks = take(n);
       chunks.forEach(([i, m], ci) => {
