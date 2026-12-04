@@ -20,7 +20,9 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = +process.env.PORT || 8900 + Math.floor(Math.random() * 90);
-const BASE = `http://127.0.0.1:${PORT}`;
+// LIVE=https://okey.example.workers.dev runs the same checks against a deployed site instead of wrangler dev
+const LIVE = (process.env.LIVE || '').replace(/\/$/, '');
+const BASE = LIVE || `http://127.0.0.1:${PORT}`;
 const CLASSIC_MS = +process.env.CLASSIC_MS || 240_000;
 const M101_MS = +process.env.M101_MS || 45_000;
 
@@ -29,6 +31,9 @@ const fail = (msg) => { failures.push(msg); console.log('  ✗ ' + msg); };
 const ok = (msg) => console.log('  ✓ ' + msg);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+let devLog = '';
+let stop = () => {};
+if (!LIVE) {
 // ---- wrangler dev on a copy ----
 const dir = mkdtempSync(join(tmpdir(), 'okey-e2e-'));
 for (const f of ['site', 'worker', 'wrangler.jsonc', 'package.json']) cpSync(join(ROOT, f), join(dir, f), { recursive: true });
@@ -36,10 +41,9 @@ symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
 const dev = spawn(join(ROOT, 'node_modules', '.bin', 'wrangler'), ['dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', join(dir, '.state')], {
   cwd: dir, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
-let devLog = '';
 dev.stdout.on('data', (d) => { devLog += d; });
 dev.stderr.on('data', (d) => { devLog += d; });
-const stop = () => { try { dev.kill('SIGTERM'); } catch { /* gone */ } rmSync(dir, { recursive: true, force: true }); };
+stop = () => { try { dev.kill('SIGTERM'); } catch { /* gone */ } rmSync(dir, { recursive: true, force: true }); };
 process.on('exit', stop);
 for (let i = 0; i < 120; i++) {
   if (/Ready on/.test(devLog)) break;
@@ -48,6 +52,8 @@ for (let i = 0; i < 120; i++) {
 }
 if (!/Ready on/.test(devLog)) { console.log(devLog); throw new Error('wrangler dev did not start'); }
 ok(`wrangler dev on ${BASE}`);
+
+} else ok(`live site ${BASE}`);
 
 // ---- browser ----
 const browser = await chromium.launch();
@@ -235,12 +241,14 @@ try {
   const again = await c.evaluate(async (code) => (await fetch('/api/transfer/claim', { method: 'POST', body: JSON.stringify({ code }) })).status, shown);
   if (again === 404) ok('transfer: a code works once'); else fail(`transfer: reused code gave ${again}`);
 
-  // ---- origin check ----
+  // ---- origin check (Node's fetch; on a live site behind a proxy, check these with curl instead) ----
+  if (!LIVE) {
   const foreign = await fetch(`${BASE}/api/rooms`, { method: 'POST', headers: { Origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{}' });
   if (foreign.status === 403) ok('origin: a foreign Origin is refused'); else fail(`origin: foreign Origin gave ${foreign.status}`);
   const hdr = await fetch(`${BASE}/`);
   const csp = hdr.headers.get('content-security-policy') || '';
   if (/script-src 'self'/.test(csp) && hdr.headers.get('x-content-type-options') === 'nosniff') ok('headers: CSP and nosniff on the site'); else fail(`headers: CSP missing (${csp})`);
+  }
 
   // ---- 101, briefly ----
   a.frames = []; b.frames = [];

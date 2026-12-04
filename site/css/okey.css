@@ -1239,3 +1239,7 @@ body:has(#modal .mask) .guide{display:none}
 }
 
 .guide.side::after{display:none}
+
+/* "Göstergeyi göster" sits under the status line, not in the crowded bottom bar (owner's phone, Dec 4) */
+.status{display:flex;flex-direction:column;align-items:center;gap:5px}
+.status #bShow{font:700 12.5px/1 var(--sans);font-style:normal;height:30px;padding:0 14px;text-shadow:none}

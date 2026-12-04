@@ -55,7 +55,7 @@ export class TableScreen {
           <div class="fz" id="fz" aria-hidden="true"><span></span></div>
           <div class="melds" id="melds" hidden></div>
         </div>
-        <div class="status" id="status" role="status" aria-live="polite"><span class="stx"></span></div>
+        <div class="status" id="status"><span class="stx" role="status" aria-live="polite"></span><button class="chip gold" id="bShow" hidden>${t('table.showIndicator')}</button></div>
         <div class="o101" id="o101" hidden></div>
         <div class="mine seat p0" data-p="0">
           <div class="plate"><div class="av"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="rbg" cx="22" cy="22" r="20"/><circle class="rfg" cx="22" cy="22" r="20" stroke-dasharray="${RING}" stroke-dashoffset="0"/></svg><span class="emo"></span><b class="secs"></b></div>
@@ -65,7 +65,6 @@ export class TableScreen {
         <div class="bar" id="bar">
           <button class="chip" id="bRuns">${t('table.sortRuns')}</button>
           <button class="chip" id="bPairs">${t('table.sortPairs')}</button>
-          <button class="chip gold" id="bShow" hidden>${t('table.showIndicator')}</button>
           <button class="chip round" id="bEmote" aria-label="${esc(t('table.emotes'))}">😊</button>
         </div>
         <div class="emotes" id="emotes" hidden>${EMOTES.map(e => `<button data-e="${e.id}">${e.e || esc(t(e.k))}</button>`).join('')}</div>

@@ -80,7 +80,7 @@ changing any interface, and update it in the same commit as the code.
 - CI: `.github/workflows/tests.yml`.
 
 ## Deploy
-See DEPLOY.md. Build command empty, deploy command `npx wrangler deploy`.
+See DEPLOY.md. Live at **https://okey.comertog.workers.dev** (Cloudflare deploys `main`; work happens on the working branch and goes live when pushed to `main`). `LIVE=https://okey.comertog.workers.dev node test/online.pw.mjs` checks the live site; the "Can's games" cloud environment allows that host.
 
 ## Playtest
 Private claude.ai artifact https://claude.ai/artifact/J5MjxRd1fRmjaUHqMNgm7V (solo practice only; friends'
