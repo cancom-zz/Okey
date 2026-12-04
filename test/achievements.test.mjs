@@ -113,7 +113,10 @@ for (const variant of VARIANTS) {
     host.message('c', { t: 'sit', seat: 0 });
     for (const s of [1, 2, 3]) host.message('c', { t: 'addBot', seat: s, level: ['cirak', 'usta', 'uzman'][s - 1] });
     host.message('c', { t: 'start' });
-    for (let i = 0; i < 20000 && host.phase !== 'matchEnd'; i++) { t = Math.max(t, wakeAt); host.wake(); }
+    for (let i = 0; i < 20000 && host.phase !== 'matchEnd'; i++) {
+      if (host.phase === 'roundEnd') { host.message('c', { t: 'next' }); continue; }   // solo waits for "Sonraki el"
+      t = Math.max(t, wakeAt ?? t); host.wake();
+    }
     assert.equal(host.phase, 'matchEnd');
     const stats = [0, 1, 2, 3].map((i) => results.reduce((st, r) => applySummary(st, r, i).stats, emptyStats()));
     const rounds = results.filter((r) => r.type === 'round');

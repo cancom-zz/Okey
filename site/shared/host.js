@@ -756,7 +756,9 @@ export class TableHost {
     } else if (this.phase === 'roundEnd') {
       this.turnEndsAt = null;
       this.hurryAt = null;
-      if (prevPhase !== 'roundEnd') this.deadline = now + NEXT_ROUND_MS;
+      // Solo waits for the player's "Sonraki el" (owner, Dec 4: "let me tap new hand… it's too quick");
+      // online, a 20 s limit keeps one idle player from stalling the table.
+      if (prevPhase !== 'roundEnd') this.deadline = this.isOnline() ? now + NEXT_ROUND_MS : null;
     } else {
       this.turnEndsAt = null;
       this.hurryAt = null;
