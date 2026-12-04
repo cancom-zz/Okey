@@ -1243,3 +1243,16 @@ body:has(#modal .mask) .guide{display:none}
 /* "Göstergeyi göster" sits under the status line, not in the crowded bottom bar (owner's phone, Dec 4) */
 .status{display:flex;flex-direction:column;align-items:center;gap:5px}
 .status #bShow{font:700 12.5px/1 var(--sans);font-style:normal;height:30px;padding:0 14px;text-shadow:none}
+
+/* The tea glass stands on a saucer on the rail beside your rack, where a player keeps their çay (owner, Dec 4:
+   "what's the çay bardağı floating on the far right?") */
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape) {
+  .felt.wide .tea{top:auto;right:26px;bottom:-14px;width:30px;height:46px;z-index:8;
+    filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+  .felt.wide .tea::before,.home .tea::before{content:"";position:absolute;left:50%;bottom:-5px;translate:-50% 0;width:170%;height:11px;z-index:-1;
+    border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#fbf6ea 0%,#e9dfc8 45%,#c9b892 75%,#8f7c58 100%);
+    box-shadow:0 3px 5px rgba(0,0,0,.55),inset 0 -1px 0 rgba(0,0,0,.25)}
+  .felt.wide .tea::after,.home .tea::after{content:"";position:absolute;left:50%;bottom:-9px;translate:-50% 0;width:190%;height:10px;z-index:-2;
+    border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%)}
+  .home .tea{top:auto;bottom:calc(4vh + 46px);right:calc(5vw + 40px);filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+}

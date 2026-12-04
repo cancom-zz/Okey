@@ -377,7 +377,7 @@ export class TableScreen {
   renderPlacard() {
     const v = this.view, r = v.round, pl = $('.placard', this.root);
     pl.innerHTML = `<div class="pl1"><b>${this.ctx.solo ? t('placard.practice') : t('placard.table', { code: esc(v.code) })}</b><span class="led">${r ? t('placard.round', { n: r.number }) : ''}</span></div>
-      <div class="pl2"><span>${v.settings && v.settings.turnSeconds ? t('placard.turn', { s: v.settings.turnSeconds }) : t('placard.noClock')}</span><span class="led g">${this.is101 ? t('placard.v101Rounds', { n: v.settings.rounds }) : v.settings && v.settings.rounds ? t('placard.rounds', { n: v.settings.rounds }) : t('placard.toZero')}</span></div>`;
+      <div class="pl2"><span>${v.settings && v.settings.turnSeconds ? t('placard.turn', { s: v.settings.turnSeconds }) : t('placard.noClock')}</span><span class="led g">${this.is101 ? t('placard.v101Rounds', { n: v.settings.rounds }) : v.settings && v.settings.rounds ? t('placard.rounds', { n: v.settings.rounds }) : t('placard.toZero', { p: (v.settings && v.settings.startPoints) || 20 })}</span></div>`;
   }
 
   seatsCollide() {
