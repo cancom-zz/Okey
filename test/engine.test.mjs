@@ -890,6 +890,10 @@ test('arrangeRack: sets, then near-sets side by side, then singles (Seri diz / Ã
   const mix = arrangeRack([T(2, 11), T(0, 11), T(0, 13), T(1, 13), T(3, 5), T(1, 2)], okey);
   assert.ok(mix.partials.some((c) => c.length === 4 && !c.includes(null)
     && JSON.stringify([...c].sort((a, b) => a - b)) === JSON.stringify([T(2, 11), T(0, 11), T(0, 13), T(1, 13)].sort((a, b) => a - b))), 'B11 R11 R13 Y13 tight');
+  // the pair sits in the middle with both run partners: K3 _ K5 B5 K7 reads as 3 _ 5 5 7 (owner, Dec 4)
+  const hub = arrangeRack([T(3, 3), T(3, 5), T(2, 5), T(3, 7)], okey);
+  assert.deepEqual(hub.partials, [[T(3, 3), null, T(3, 5), T(2, 5), T(3, 7)]]);
+  assert.deepEqual(hub.singles, []);
   // twins sit together
   const tw = arrangeRack([tileId(3, 7, 0), tileId(1, 7), tileId(3, 7, 1), tileId(0, 12), tileId(2, 4)], okey);
   const k7 = [tileId(3, 7, 0), tileId(3, 7, 1)];

@@ -404,67 +404,69 @@ const gapSlot = (a, b, okey) => {
   return fa.color === fb.color && (d === 2 || d === 11) ? 1 : 0;
 };
 
-// Best split of one ordering into chains (contiguous, every step linked, within the size caps).
-function splitChains(perm, w, gaps) {
-  const n = perm.length;
-  const best = Array(n + 1).fill(null);
-  best[0] = { s: 0, cuts: [] };
-  for (let end = 1; end <= n; end++) {
-    let slots = 0;
-    let score = 0;
-    for (let start = end - 1; start >= 0 && end - start <= CHAIN_TILES; start--) {
-      if (start < end - 1) {
-        const x = w[perm[start]][perm[start + 1]];
-        if (x <= 0) break;
-        score += x;
-        slots += gaps[perm[start]][perm[start + 1]];
-      }
-      if (end - start + slots > CHAIN_SLOTS) break;
-      const prev = best[start];
-      if (prev && (!best[end] || prev.s + score > best[end].s)) best[end] = { s: prev.s + score, cuts: [...prev.cuts, start] };
-    }
-  }
-  const { s, cuts } = best[n];
-  return { s, chains: cuts.map((c, k) => perm.slice(c, k + 1 < cuts.length ? cuts[k + 1] : n)) };
-}
-
+// Chains are built from links: each step must be linked, except that a tile may follow a same-number pair when
+// it links to the pair's other tile: 3 _ 5 5 7 with K3, K5, B5, K7 (the 7 belongs to the black 5, the pair sits
+// in the middle; owner, Dec 4). Every valid chain of a cluster (≤ 4 tiles, ≤ 6 slots) is listed once, then the
+// best set of disjoint chains is picked over bitmasks: the most link weight, then the fewest chains.
 function chainOrder(ids, okey) {
   const n = ids.length;
   const w = ids.map((a) => ids.map((b) => (a === b ? 0 : chainLink(a, b, okey))));
   const gaps = ids.map((a) => ids.map((b) => (a === b ? 0 : gapSlot(a, b, okey))));
-  let best = null;
-  const consider = (perm) => {
-    const r = splitChains(perm, w, gaps);
-    if (!best || r.s > best.s || (r.s === best.s && r.chains.length < best.chains.length)) best = r;
-  };
-  if (n <= 8) {
-    const used = Array(n).fill(false);
-    const perm = [];
-    const go = () => {
-      if (perm.length === n) return consider(perm);
-      for (let i = 0; i < n; i++) {
-        if (used[i]) continue;
-        used[i] = true; perm.push(i); go(); perm.pop(); used[i] = false;
-      }
-    };
-    go();
-  } else {
-    // large cluster: greedy walk from a low-degree tile along the strongest unused link
-    const deg = w.map((r) => r.filter((x) => x > 0).length);
-    const left = new Set(ids.keys());
-    const perm = [];
-    while (left.size) {
-      let cur = [...left].sort((a, b) => deg[a] - deg[b] || a - b)[0];
-      for (;;) {
-        perm.push(cur); left.delete(cur);
-        const nx = [...left].filter((j) => w[cur][j] > 0).sort((a, b) => w[cur][b] - w[cur][a] || a - b)[0];
-        if (nx === undefined) break;
-        cur = nx;
-      }
+  const grp = ids.map((a) => ids.map((b) => a !== b && linkKind(a, b, okey) === 'group'));
+  if (n > 14) return greedyChains(ids, w);
+  const chains = [];   // { mask, score, seq }
+  const grow = (seq, mask, score, slots) => {
+    chains.push({ mask, score, seq: seq.slice() });
+    if (seq.length === CHAIN_TILES) return;
+    const a = seq[seq.length - 1], p = seq.length > 1 ? seq[seq.length - 2] : -1;
+    for (let b = 0; b < n; b++) {
+      if (mask & (1 << b)) continue;
+      let x = w[a][b], slot = gaps[a][b];
+      if (x <= 0 && p >= 0 && grp[p][a] && w[p][b] > 0) { x = 0.9 * w[p][b]; slot = 0; }
+      if (x <= 0 || seq.length + 1 + slots + slot > CHAIN_SLOTS) continue;
+      seq.push(b); grow(seq, mask | (1 << b), score + x, slots + slot); seq.pop();
     }
-    consider(perm);
+  };
+  for (let i = 0; i < n; i++) grow([i], 1 << i, 0, 0);
+  const byTile = Array.from({ length: n }, () => []);
+  for (const c of chains) byTile[c.seq.reduce((m, i) => Math.min(m, i), n)].push(c);
+  const memo = new Map();
+  const best = (used) => {
+    if (used === (1 << n) - 1) return { s: 0, k: 0, pick: [] };
+    if (memo.has(used)) return memo.get(used);
+    let i = 0;
+    while (used & (1 << i)) i++;
+    let res = null;
+    for (const c of byTile[i]) {   // chains whose lowest tile is i
+      if (c.mask & used) continue;
+      const r = best(used | c.mask);
+      const s = r.s + c.score, k = r.k + 1;
+      if (!res || s > res.s + 1e-9 || (Math.abs(s - res.s) < 1e-9 && k < res.k)) res = { s, k, pick: [c.seq, ...r.pick] };
+    }
+    memo.set(used, res);
+    return res;
+  };
+  return best(0).pick.map((c) => c.map((i) => ids[i]));
+}
+
+// Very large clusters (101 hands): greedy walk from a low-degree tile along the strongest unused link.
+function greedyChains(ids, w) {
+  const deg = w.map((r) => r.filter((x) => x > 0).length);
+  const left = new Set(ids.keys());
+  const out = [];
+  while (left.size) {
+    let cur = [...left].sort((a, b) => deg[a] - deg[b] || a - b)[0];
+    const chain = [];
+    for (;;) {
+      chain.push(cur); left.delete(cur);
+      if (chain.length === CHAIN_TILES) break;
+      const nx = [...left].filter((j) => w[cur][j] > 0).sort((a, b) => w[cur][b] - w[cur][a] || a - b)[0];
+      if (nx === undefined) break;
+      cur = nx;
+    }
+    out.push(chain.map((i) => ids[i]));
   }
-  return best.chains.map((c) => c.map((i) => ids[i]));
+  return out;
 }
 
 // +1 when b follows a upward in one colour (incl. 13 -> 1), -1 when downward, 0 otherwise
@@ -481,17 +483,18 @@ function runDir(a, b, okey) {
 // Orient a chain so runs read upward, then insert an empty slot for each one-gap (R6 _ R8, R12 _ R1).
 function layChain(chain, okey) {
   const cmp = byFace(okey);
-  // A gap slot only helps in a one-colour chain (R6 _ R8). In a mixed chain it splits the cluster in two,
-  // so B11 R11 R13 Y13 stays tight (owner, Nov 27).
-  const oneColour = chain.every((id) => faceOf(id, okey).color === faceOf(chain[0], okey).color);
   const dir = chain.slice(1).reduce((s, id, k) => s + runDir(chain[k], id, okey), 0);
   if (dir < 0 || (dir === 0 && chain.length > 1 && cmp(chain[chain.length - 1], chain[0]) < 0)) chain = chain.slice().reverse();
+  // A slot for the missing tile goes between two same-colour tiles one apart (R6 _ R8, K3 _ K5 B5 K7), but not
+  // when both sides are part of same-number pairs: B11 R11 R13 Y13 stays tight (owner, Nov 27).
+  const inPair = (k) => (k > 0 && linkKind(chain[k - 1], chain[k], okey) === 'group')
+    || (k < chain.length - 1 && linkKind(chain[k], chain[k + 1], okey) === 'group');
   const out = [chain[0]];
   for (let k = 1; k < chain.length; k++) {
     const fa = faceOf(chain[k - 1], okey);
     const fb = faceOf(chain[k], okey);
     const d = (fb.num - fa.num + 13) % 13;
-    if (oneColour && fa.color === fb.color && (d === 2 || d === 11)) out.push(null); // R6 _ R8, or downward K8 _ K6
+    if (fa.color === fb.color && (d === 2 || d === 11) && !(inPair(k - 1) && inPair(k))) out.push(null);
     out.push(chain[k]);
   }
   return out;
