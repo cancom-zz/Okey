@@ -10,7 +10,7 @@ const tid = (c, n, copy = 0) => c * 26 + copy * 13 + (n - 1);
 
 export function renderHome(root, { solo, resume, create, join }) {
   const lv = S.settings.soloLevel;
-  root.innerHTML = `<section class="home"><div class="hlamp" aria-hidden="true"></div><div class="tea" aria-hidden="true"></div><div class="hrack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  root.innerHTML = `<section class="home"><div class="hlamp" aria-hidden="true"></div><a class="tea tiplink2" href="${KOFI_URL}" target="_blank" rel="noopener" aria-label="${esc(t('tea.cuppa'))}"><span class="tealbl">${t('tea.cuppa')}</span></a><div class="hrack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="hero">
       <div class="fan" aria-hidden="true">
         ${tileHTML(tid(0, 7), null, 'f1')}${tileHTML(tid(1, 8), null, 'f2')}${tileHTML(104, null, 'f3')}${tileHTML(tid(2, 10), null, 'f4')}${tileHTML(tid(3, 11), null, 'f5')}

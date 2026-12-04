@@ -2,7 +2,7 @@
 // each seat's discard stack at its right (the four corners). Renders views, plays events as animations.
 import { t } from './i18n.js';
 import { S } from './store.js';
-import { EMOTES, BOT_AVATAR } from './config.js';
+import { EMOTES, BOT_AVATAR, KOFI_URL } from './config.js';
 import { $, $$, esc, toast, sheet, closeSheet, celebrate, banner, clearBanners, Sparks } from './ui.js';
 import { sfx, buzz } from './sound.js';
 import { Rack, layoutFromGroups } from './rack.js';
@@ -44,7 +44,7 @@ export class TableScreen {
     const ds = p => `<div class="ds d${p}" data-p="${p}"><div class="dstack"></div><span class="dn"></span>${p === 0 ? `<span class="dlbl">${t('table.discardHere')}</span>` : p === 3 ? `<span class="dlbl">${t('table.takeHere')}</span>` : ''}</div>`;
     this.root.innerHTML = `<section class="tbl" id="tbl">
       <div class="felt" id="felt">
-        <div class="placard" aria-hidden="true"></div><div class="cloth" aria-hidden="true"></div><div class="tea" aria-hidden="true"></div>
+        <div class="placard" aria-hidden="true"></div><div class="cloth" aria-hidden="true"></div><a class="tea tiplink2" href="${KOFI_URL}" target="_blank" rel="noopener" aria-label="${esc(t('tea.cuppa'))}"><span class="tealbl">${t('tea.cuppa')}</span></a>
         ${seat(2)}${seat(3)}${seat(1)}
         ${ds(2)}${ds(1)}${ds(3)}${ds(0)}
         <div class="center">

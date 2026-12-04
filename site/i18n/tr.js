@@ -86,6 +86,7 @@ export default {
   'table.emotes': 'Tepki gönder',
   'table.away': 'uzakta',
   'table.offline': 'bağlı değil',
+  'tea.cuppa': 'Oyunu yapana bir bardak çay ısmarla ☕',
   'placard.practice': 'Pratik masası',
   'placard.table': 'Masa {code}',
   'placard.round': '{n}. EL',

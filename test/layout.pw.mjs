@@ -163,6 +163,24 @@ async function checkSeats(p, label) {
 
 // The screen uses its full height: the top bar at the top, and (on a table) the rack near the bottom; nothing sits
 // centred with a big empty band above or below it.
+// Round icon buttons are true circles with nothing pushing their icon off-centre, and the emote button sits centred
+// under the sort buttons when they stack beside the rack (owner, Dec 4: "the emoji button is not centered").
+async function checkRound(p, label) {
+  const r = await p.evaluate(() => {
+    const b = document.getElementById('bEmote'), s = document.getElementById('bRuns');
+    if (!b || !s) return null;
+    const bb = b.getBoundingClientRect(), sb = s.getBoundingClientRect(), cs = getComputedStyle(b);
+    return { w: bb.width, h: bb.height, pad: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight),
+      col: bb.top > sb.bottom ? Math.abs((bb.left + bb.right) / 2 - (sb.left + sb.right) / 2) : 0 };
+  });
+  if (!r) return;
+  const bad = [];
+  if (Math.abs(r.w - r.h) > 0.5) bad.push(`emote button ${r.w}×${r.h}, not a circle`);
+  if (r.pad > 0) bad.push(`emote button has ${r.pad}px padding`);
+  if (r.col > 1) bad.push(`emote button ${r.col.toFixed(1)}px off the button column's centre`);
+  if (bad.length) bad.forEach((m) => fail(`${label}: ${m}`)); else ok(`${label}: emote button round and centred`);
+}
+
 async function checkFill(p, label, rack) {
   const r = await p.evaluate(() => {
     const top = document.querySelector('.top'), rk = document.querySelector('#rack');
@@ -215,6 +233,7 @@ if (only !== 'e2e' && only !== 'offline') for (const [w, h] of SIZES) {
   await checkFit(p, 'table', TABLE_SEL);
   await checkSeats(p, 'table');
   await checkFill(p, 'table', true);
+  await checkRound(p, 'table');
   const tw = await p.evaluate(() => document.querySelector('.rack .rt').getBoundingClientRect().width);
   if (tw < 24) fail(`table: rack tiles only ${tw.toFixed(1)}px wide`); else ok(`table: rack tiles ${tw.toFixed(1)}px wide`);
   await p.click('#bEmote');

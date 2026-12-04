@@ -80,6 +80,7 @@ export default {
   'table.emotes': 'Send a reaction',
   'table.away': 'away',
   'table.offline': 'offline',
+  'tea.cuppa': 'Buy the maker a glass of tea ☕',
   'placard.practice': 'Practice table',
   'placard.table': 'Table {code}',
   'placard.round': 'ROUND {n}',

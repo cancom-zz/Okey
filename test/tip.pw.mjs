@@ -56,7 +56,7 @@ await setTip({ play: 45 * MIN, at: 0 });
 (await round()) ? ok('after 30 more minutes of play: asks between rounds') : fail('did not ask after 45 minutes');
 await page.click('#tiplater');
 let tp = await getTip();
-tp.next - Date.now() > 1.9 * DAY && tp.at === tp.play ? ok('"Not now": next ask 2 days away') : fail(`"Not now" did not snooze 2 days (next ${tp.next})`);
+tp.next - (await page.evaluate(() => Date.now())) > 1.9 * DAY && tp.at === tp.play ? ok('"Not now": next ask 2 days away') : fail(`"Not now" did not snooze 2 days (next ${tp.next})`);
 
 await setTip({ play: tp.play + 40 * MIN });
 (await round()) ? fail('asked again within 2 days') : ok('no second ask within 2 days, even after 40 more minutes');
