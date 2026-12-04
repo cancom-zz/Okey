@@ -10,6 +10,7 @@ Same setup as daily-puzzles: a Worker with static assets and Durable Objects. No
 
    | Field | Value |
    |---|---|
+   | Production branch | `main` |
    | Build command | *(leave empty)* |
    | Deploy command | `npx wrangler deploy` |
    | Non-production branch deploy command | `npx wrangler versions upload` |
@@ -19,7 +20,7 @@ Same setup as daily-puzzles: a Worker with static assets and Durable Objects. No
    creates the `Room` and `Stats` Durable Objects (SQLite-backed, free plan) on the first deploy.
 5. **Settings → Domains & Routes:** turn on the Production `workers.dev` address, or attach a custom domain.
 
-Every push to the production branch redeploys. Other branches get a preview URL, handy for playtesting.
+Every push to `main` redeploys. Day-to-day work happens on the working branch and goes live when merged to `main`. Other branches get a preview URL, handy for playtesting.
 
 ## Checks after the first deploy
 
