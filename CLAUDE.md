@@ -31,7 +31,7 @@ changing any interface, and update it in the same commit as the code.
 - **Rack sort ("Seri diz", also the dealt order)** (`arrangeRack` in rules.js): sets first (runs and groups;
   three or four 7s are a group), then chains of related tiles so a new tile's place is obvious, then singles.
   Can's own style: B13 R13 R1 K1 as one chain; R6 _ R8 keeps a slot for the missing tile, but only in a
-  one-colour chain; a mixed chain stays tight (B11 R11 R13 Y13). Twins side by side. Chains ≤ 4 tiles.
+  same-colour one-gap unless both sides are in same-number pairs (B11 R11 R13 Y13 stays tight); a pair sits between its run partners (K3 _ K5 B5 K7 = 3 _ 5 5 7). Twins side by side. Chains ≤ 4 tiles.
 - **The deal is a real one:** tile backs swirl, 21 stacks of 5 + 1, dice pick the gösterge's stack, whole
   stacks go out, your tiles flip and slide into the sort. Presentation only; the engine deal is unchanged.
 - **Own moves are seamless:** taking from the left and discarding to the right glide with no overshoot or
