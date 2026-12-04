@@ -213,7 +213,7 @@ export class TableScreen {
       sfx('turn'); pulse($('#rack', this.root), 'myturn', 1200);
       if (!this.dealing) setTimeout(() => {   // only while it is still my turn (not over a finish, a slam or the result)
         const w = this.view, rr = w && w.round;
-        if (!this.dealing && !this.slamming && w && w.phase === 'playing' && rr && rr.turn === w.you) maybeGuide(this.root, this.is101 ? '101' : 'classic');
+        if (!this.dealing && !this.slamming && w && w.phase === 'playing' && rr && rr.turn === w.you) maybeGuide(this.root, this.is101 ? '101' : 'classic', rr.stage);
       }, dur(500) || 30);
     }
     if ((v.phase === 'roundEnd' || v.phase === 'matchEnd') && v.result && this.resultShown !== resultKey(v)) this.showResult(false);
@@ -526,7 +526,7 @@ export class TableScreen {
   }
   act(action) {
     this.busy = true;
-    advanceGuide();
+    advanceGuide(action && action.type);
     this.ctx.send({ t: 'act', action, v: this.view.v });
   }
   error(code) {

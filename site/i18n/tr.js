@@ -411,6 +411,8 @@ export default {
   "cele.okeyFinish": "Okeyle bitiş",
   "cele.pairsFinish": "Çiftten bitiş",
   "cele.theyChampion": "{name} şampiyon!",
+  "guide.c0": "Sen başlıyorsun: 15 taşın var. Önce bir taşı <b>sağındaki yere</b> sürükle ya da taşa iki kez dokun.",
+  "guide.c1b": "Sonraki turlarda önce <b>ortadaki desteden</b> ya da <b>soldaki taştan</b> bir taş çek, sonra bir taş at.",
   "guide.c1": "Sıra sende: <b>ortadaki desteye</b> ya da <b>soldaki taşa</b> dokun (veya ıstakana sürükle).",
   "guide.c2": "Sonra bir taşı <b>sağındaki yere</b> sürükle ya da taşa iki kez dokun: atmış olursun.",
   "guide.c3": "Elin bitince son taşı <b>ortaya</b> sürükle: bırakmadan önce bitip bitmediğini görürsün.",

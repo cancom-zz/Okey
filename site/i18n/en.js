@@ -400,6 +400,8 @@ export default {
   "cele.okeyFinish": "Okey finish",
   "cele.pairsFinish": "Pairs finish",
   "cele.theyChampion": "{name} wins the match!",
+  "guide.c0": "You start: you have 15 tiles. First drag a tile to the <b>spot on your right</b>, or double-tap it.",
+  "guide.c1b": "On later turns, first draw from the <b>pile in the middle</b> or take the <b>tile on your left</b>, then discard.",
   "guide.c1": "Your turn: tap <b>the pile in the middle</b> or <b>the tile on your left</b> (or drag it onto your rack).",
   "guide.c2": "Then drag a tile to <b>the spot on your right</b>, or double-tap it, to discard.",
   "guide.c3": "When your hand is ready, drag the last tile to <b>the middle</b>: you'll see whether it finishes before you let go.",
