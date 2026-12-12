@@ -8,7 +8,7 @@ export default {
   'unit.sec': 'sn',
 
   // home
-  'home.tagline': 'Klasik Türk okeyi. Arkadaşlarınla bir link ile ya da botlara karşı.',
+  'home.tagline': 'Okey ve 101, tarayıcıda. Arkadaşlarınla bir link ile ya da botlara karşı.',
   'home.solo': 'Botlara karşı oyna',
   'home.soloSub': 'Hemen başla · pratik masası',
   'home.resume': 'Yarım kalan maça devam et',
@@ -153,7 +153,7 @@ export default {
 
   'leave.title': 'Masadan kalkıyor musun?',
   'leave.body': 'El devam ediyor. Ayrılırsan yerine otomatik oynanır; aynı linkle geri dönebilirsin.',
-  'leave.soloBody': 'Pratik masası kapanacak.',
+  'leave.soloBody': 'Maçın kaydedilir: ana sayfadaki “Yarım kalan maça devam et” ile kaldığın yerden dönersin.',
   'leave.yes': 'Kalk',
 
   // errors (DESIGN.md error codes)
@@ -167,7 +167,7 @@ export default {
   'err.badAction': 'Bu hamle olmaz.',
   'err.roundOver': 'El bitti.',
   'err.stale': 'Masa değişti, tekrar dene.',
-  'err.rate': 'Biraz yavaş.',
+  'err.rate': 'Biraz yavaşla.',
   'err.full': 'Masa dolu.',
   'err.notHost': 'Bunu sadece masa sahibi yapabilir.',
   'err.replaced': 'Bu masayı başka bir sekmede ya da cihazda açtın.',
@@ -301,7 +301,7 @@ export default {
   'about.title': 'Hakkında',
   'about.noAds': 'Reklam yok, ödeme yok, hesap yok.',
   'about.runsOnTips': 'Okey oyunculardan gelen bahşişlerle ayakta duruyor.',
-  'about.p1': 'Klasik 106 taşlı Türk okeyi, tarayıcıda. Arkadaşlarınla bir link ile ya da botlara karşı oyna; uygulama yok, giriş yok.',
+  'about.p1': 'Klasik okey ve 101 okey, 106 taşla, tarayıcıda. Arkadaşlarınla bir link ile ya da botlara karşı oyna; uygulama yok, giriş yok.',
   'about.p2': 'Botlar hile yapmaz: senin gördüğünü görürler, hafızaları da insan gibi kusurludur. Sunucu adildir: kimse başkasının taşını göremez.',
   'about.p3': 'Adın ve simgen sadece bu cihazda saklanır. Para, ödül ya da satılan bir şey yoktur.',
   'tip.title': 'Bahşiş kavanozu',
@@ -443,4 +443,7 @@ export default {
   "slam.okey": "OKEY ATTI!",
   "slam.pairs": "ÇİFTE BİTTİ!",
   "slam.both": "ÇİFTE OKEY!",
+  "slam.you.okey": "OKEY ATTIN!",
+  "slam.you.pairs": "ÇİFTE BİTİRDİN!",
+  "slam.you.both": "ÇİFTE OKEY ATTIN!",
 };

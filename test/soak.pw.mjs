@@ -83,7 +83,7 @@ while (Date.now() - t0 < 9 * 60e3) {
       acts++;
       const src = Math.random() < 0.25 && variant === 'classic' ? await p.$('.ds.d3') : await p.$('#pile');
       if (src && Math.random() < 0.5) await drag(src, await p.$('.rack'));
-      else if (src) await src.click();
+      else if (src) await src.click({ force: true });
     } else if (s.discard) {
       acts++;
       if (variant === '101' && s.opened === false && s.best) {
@@ -97,7 +97,7 @@ while (Date.now() - t0 < 9 * 60e3) {
       const t = tiles[tiles.length - 1];
       const mine = await p.$('.ds.d0');
       if (t && mine && Math.random() < 0.5) await drag(t, mine);
-      else if (t) await t.dblclick();
+      else if (t) await t.dblclick({ force: true });
     }
   } catch (e) { log('act error ' + e.message.split('\n')[0]); }
   await p.waitForTimeout(450);

@@ -7,7 +7,7 @@ export default {
   'top.back': 'Back', 'top.mute': 'Mute', 'top.unmute': 'Unmute',
   'unit.sec': 's',
 
-  'home.tagline': 'Classic Turkish Okey. Play friends with a link, or bots right now.',
+  'home.tagline': 'Okey and 101 in your browser. Play friends with a link, or bots right now.',
   'home.solo': 'Play against bots',
   'home.soloSub': 'Start now · practice table',
   'home.resume': 'Continue your unfinished match',
@@ -146,7 +146,7 @@ export default {
 
   'leave.title': 'Leave the table?',
   'leave.body': 'The round is still on. If you leave, your seat auto-plays; the same link brings you back.',
-  'leave.soloBody': 'The practice table will close.',
+  'leave.soloBody': 'Your match is saved: “Continue your unfinished match” on the home screen brings you back.',
   'leave.yes': 'Leave',
 
   'err.notYourTurn': 'It\'s not your turn.',
@@ -290,7 +290,7 @@ export default {
   'about.title': 'About',
   'about.noAds': 'No ads, no payments, no accounts.',
   'about.runsOnTips': 'Okey runs on tips from players.',
-  'about.p1': 'Classic 106-tile Turkish Okey in your browser. Play friends with a link or bots right now; no app, no sign-in.',
+  'about.p1': 'Classic Okey and 101 Okey with 106 tiles, in your browser. Play friends with a link or bots right now; no app, no sign-in.',
   'about.p2': 'Bots never cheat: they see exactly what a player in their seat sees, and their memory is imperfect, like ours. The server is fair: nobody sees anyone else\'s tiles.',
   'about.p3': 'Your name and icon are stored on this device only. There is no money, no prizes and nothing for sale.',
   'tip.title': 'Tip jar',
@@ -432,4 +432,7 @@ export default {
   "slam.okey": "OKEY SLAM!",
   "slam.pairs": "PAIRS OUT!",
   "slam.both": "PAIRS + OKEY!",
+  "slam.you.okey": "YOU SLAMMED THE OKEY!",
+  "slam.you.pairs": "YOU WENT OUT ON PAIRS!",
+  "slam.you.both": "PAIRS + OKEY, YOURS!",
 };

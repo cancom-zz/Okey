@@ -217,6 +217,9 @@ export class TableScreen {
     }
     if ((v.phase === 'roundEnd' || v.phase === 'matchEnd') && v.result && this.resultShown !== resultKey(v)) this.showResult(false);
     if (v.phase === 'playing' && !$('#result', this.root).hidden) this.hideResult();
+    // a new game started (rematch, or the next round from the card underneath): the match podium must not stay
+    // over the table blocking every tap (found in a soak on 1366x768, Dec 12)
+    if (v.phase === 'playing' && document.querySelector('#modal .podsheet')) closeSheet();
   }
 
   newRound(view) {
@@ -1185,7 +1188,7 @@ export class TableScreen {
   async slam(ev, next, tier) {
     const mine = ev.seat === next.you, k = mine ? 1 : 0.7, okey = next.round && next.round.okey;
     const mult = this.is101 ? (ev.multiplier || (tier === 3 ? 4 : 2)) : tier === 3 ? 4 : 2;
-    const head = t(tier === 3 ? 'slam.both' : ev.okeyFinish ? 'slam.okey' : 'slam.pairs');
+    const head = t((mine ? 'slam.you.' : 'slam.') + (tier === 3 ? 'both' : ev.okeyFinish ? 'okey' : 'pairs'));
     const cr = $('.center', this.root).getBoundingClientRect(), C = { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 };
     const fr = this.felt.getBoundingClientRect();
     const layer = document.createElement('div'); layer.className = 'slam' + (tier === 3 ? ' t3' : ''); document.body.appendChild(layer);
