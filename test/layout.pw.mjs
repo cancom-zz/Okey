@@ -10,7 +10,7 @@ import { serve } from './serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), 'shots');
 // phones with browser bars, landscape, laptops, then tall phones (full-height iPhones and the same minus browser bars)
-const SIZES = [[390, 600], [375, 548], [844, 390], [1280, 800], [1440, 900], [390, 844], [393, 852], [430, 932], [390, 750], [430, 830]];
+const SIZES = [[390, 600], [375, 548], [844, 390], [1280, 800], [1440, 900], [390, 844], [393, 852], [430, 932], [390, 750], [430, 830], [1366, 768], [1280, 720], [1024, 768]];
 const PORT = 8000 + Math.floor(Math.random() * 900);
 const BASE = `http://localhost:${PORT}`;
 const PROFILE = { name: 'Can', avatar: '🦊', id: 'pw-device-00000001', secret: 'pw-secret-00000001', tip: { play: 0, at: 0, next: 0, went: 0, done: true } };
@@ -161,6 +161,23 @@ async function checkSeats(p, label) {
   if (bad.length) bad.slice(0, 4).forEach(m => fail(`${label}: ${m}`)); else ok(`${label}: opponents clear of the pile, discards and rack`);
 }
 
+// The home scene: the footer, the two doors, the tea glass and the decorative rack never run into each other.
+async function checkHome(p, label) {
+  const bad = await p.evaluate(() => {
+    const els = [['footer', '.hfoot'], ['solo door', '.door.solo'], ['friends door', '.door.friends'], ['tea', '.home .tea'], ['rack', '.hrack'], ['logo', '.logo']]
+      .map(([n, s]) => [n, document.querySelector(s)]).filter(([, e]) => e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden')
+      .map(([n, e]) => [n, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+    const out = [];
+    for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+      const [a, ra] = els[i], [b, rb] = els[j];
+      const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (ix > 1 && iy > 1) out.push(`${a} overlaps ${b}`);
+    }
+    return out;
+  });
+  if (bad.length) bad.forEach(m => fail(`${label}: ${m}`)); else ok(`${label}: footer, doors, tea and rack are clear of each other`);
+}
+
 // The screen uses its full height: the top bar at the top, and (on a table) the rack near the bottom; nothing sits
 // centred with a big empty band above or below it.
 // Round icon buttons are true circles with nothing pushing their icon off-centre, and the emote button sits centred
@@ -221,6 +238,7 @@ if (only !== 'e2e' && only !== 'offline') for (const [w, h] of SIZES) {
   await p.screenshot({ path: join(SHOTS, `home-${tag}.png`) });
   await checkFit(p, 'home', ['#hSolo', '#hCreate', '#hCode', '.logo', '.hfoot', '.top .ibtn']);
   await checkFill(p, 'home', false);
+  await checkHome(p, 'home');
   await p.context().close();
 
   // practice table a few turns in (the real LocalTable and bots)
