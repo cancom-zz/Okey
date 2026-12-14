@@ -1,5 +1,5 @@
 // Sheets: settings, rules, stats + achievements, about, profile (name + avatar), bot picker.
-import { t, getLang, setLang } from './i18n.js';
+import { t, getLang, setLang, fmtPct, fmtNum } from './i18n.js';
 import { S, save, cleanName } from './store.js';
 import { AVATARS, FELTS, SPEEDS, LEVELS, BOT_PARAMS, KOFI_URL, BOT_AVATAR } from './config.js';
 import { sheet, closeSheet, esc, $, $$, toast } from './ui.js';
@@ -95,7 +95,7 @@ export function openBotPicker(seatName, add) {
   $('#bCustom').onclick = () => { custom = !custom; $('#bSl').hidden = !custom; };
   $('#bAdd').onclick = () => { add(level, custom ? params() : null); closeSheet(); };
 }
-const fmtP = (k, v) => (k === 'lookahead' ? String(v) : k === 'speed' || k === 'pairsBias' ? v.toFixed(2) + '×' : Math.round(v * 100) + '%');
+const fmtP = (k, v) => (k === 'lookahead' ? String(v) : k === 'speed' || k === 'pairsBias' ? fmtNum(v, 2) + '×' : fmtPct(Math.round(v * 100)));
 
 export function confirmSheet(title, body, yes, onYes) {
   sheet(`<h2>${title}</h2><p>${body}</p><div class="row"><button class="btn" id="cNo">${t('cancel')}</button><button class="btn gold" id="cYes">${yes}</button></div>`);

@@ -35,3 +35,8 @@ export function applyStatic(root = document) {
 }
 
 document.documentElement.lang = lang;
+
+// A whole-number percentage the way each language writes it: Turkish puts the sign first (%45), English after (45%).
+export const fmtPct = (n) => (lang === 'tr' ? '%' + n : n + '%');
+// A number with d decimals in the reader's language: Turkish uses a decimal comma (1,25), English a point.
+export const fmtNum = (x, d = 0) => { const s = Number(x).toFixed(d); return lang === 'tr' ? s.replace('.', ',') : s; };

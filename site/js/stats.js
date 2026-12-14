@@ -7,7 +7,7 @@
 //                          what it unlocked
 //   syncOnline()           POST /api/stats { id, secret } (never a GET by id) -> S.stats.online
 //   openTransfer()         "Başka cihaza taşı": make a one-time code, or adopt an identity from one
-import { t } from './i18n.js';
+import { t, fmtPct, fmtNum } from './i18n.js';
 import { S, save, cleanAch } from './store.js';
 import { $, $$, esc, sheet, closeSheet, toast, Sparks } from './ui.js';
 import { sfx } from './sound.js';
@@ -104,8 +104,8 @@ export function onlineResult(v) {
 }
 
 // ---- the sheet ----
-const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
-const num = (x, d = 0) => (x === null || x === undefined ? '—' : Number(x).toFixed(d));
+const pct = (x) => (x === null ? '—' : fmtPct(Math.round(x * 100)));
+const num = (x, d = 0) => (x === null || x === undefined ? '—' : fmtNum(x, d));
 const row = (k, v) => `<span>${esc(t(k))}</span><span>${v}</span>`;
 
 function statsRows(stats, variant) {
